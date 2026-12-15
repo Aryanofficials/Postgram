@@ -1,0 +1,208 @@
+<%- include('partials/header') %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6">
+  <%- include('partials/sidebar-left') %>
+
+  <main class="flex-1 min-w-0 py-6 space-y-5">
+    <!-- Profile Hero Card (inspired by reference profile screen) -->
+    <section class="aura-glass rounded-3xl overflow-hidden feed-card-enter">
+      <!-- Top Cover Gradient -->
+      <div class="h-32 sm:h-40 bg-gradient-to-r from-cyan-300 via-teal-200 to-indigo-200 dark:from-indigo-950 dark:via-teal-950 dark:to-slate-900 relative">
+        <div class="absolute inset-0 opacity-30 bg-[radial-gradient(circle_at_70%_30%,#fff,transparent_60%)]"></div>
+      </div>
+
+      <div class="px-5 pb-6 text-center relative">
+        <!-- Overlapping Circular Avatar -->
+        <% if (profileUser.avatar) { %>
+          <img
+            src="<%= profileUser.avatar %>"
+            alt="<%= profileUser.displayName || profileUser.username %>"
+            class="w-24 h-24 rounded-full object-cover mx-auto -mt-12 border-4 border-white dark:border-slate-900 shadow-lg relative z-10 bg-obsidian"
+          />
+        <% } else { %>
+          <div class="w-24 h-24 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 text-white font-display font-bold text-3xl flex items-center justify-center mx-auto -mt-12 border-4 border-white dark:border-slate-900 shadow-lg relative z-10">
+            <%= (profileUser.displayName || profileUser.username || 'AU').slice(0, 2).toUpperCase() %>
+          </div>
+        <% } %>
+
+        <h1 class="font-display font-bold text-2xl text-white mt-3"><%= profileUser.displayName || profileUser.username %></h1>
+        <div class="text-xs text-zinc-400 mt-0.5">@<%= profileUser.username %> • <span class="font-semibold text-lime"><%= profileUser.auraTier %></span></div>
+        <p class="text-sm text-zinc-300 max-w-md mx-auto mt-2"><%= profileUser.bio %></p>
+
+        <!-- 3-Column Stats Row (Followers | Following | Aura) -->
+        <div class="grid grid-cols-3 gap-2 max-w-sm mx-auto mt-5 py-3 border-y border-borderline">
+          <div>
+            <div class="font-display font-bold text-lg text-white" data-profile-followers="<%= profileUser._id %>"><%= followersCount %></div>
+            <div class="text-[11px] text-zinc-400">Followers</div>
+          </div>
+          <div>
+            <div class="font-display font-bold text-lg text-white"><%= followingCount %></div>
+            <div class="text-[11px] text-zinc-400">Following</div>
+          </div>
+          <div>
+            <div class="font-display font-bold text-lg <%= profileUser.auraPoints < 0 ? 'text-crimson' : 'text-lime' %>" data-author-aura="<%= profileUser._id %>">
+              <%= profileUser.auraPoints %>
+            </div>
+            <div class="text-[11px] text-zinc-400">Aura</div>
+          </div>
+        </div>
+
+        <!-- Action Pill Buttons (Edit Profile / Follow / Message) -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+          <% if (currentUser && currentUser._id.toString() === profileUser._id.toString()) { %>
+            <button
+              type="button"
+              id="open-edit-profile-btn"
+              class="px-6 py-2 rounded-full bg-slate-900 dark:bg-teal-500 text-white text-xs font-display font-bold flex items-center gap-1.5 hover:opacity-90 transition shadow-sm"
+            >
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+              <span>Edit Profile &amp; Photo</span>
+            </button>
+          <% } else if (currentUser && currentUser._id.toString() !== profileUser._id.toString()) { %>
+            <button
+              type="button"
+              data-follow-btn="<%= profileUser._id %>"
+              data-following="<%= isFollowing ? 'true' : 'false' %>"
+              class="px-6 py-2 rounded-full text-xs font-display font-bold transition shadow-sm <%= isFollowing ? 'aura-pill-btn text-zinc-400' : 'bg-slate-900 dark:bg-teal-500 text-white hover:opacity-90' %>"
+            >
+              <%= isFollowing ? 'Following (Unfollow)' : 'Follow' %>
+            </button>
+            <a
+              href="/messages/<%= profileUser.username %>"
+              class="px-6 py-2 rounded-full aura-pill-btn text-xs font-display font-bold flex items-center gap-1.5"
+            >
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              <span>Message</span>
+            </a>
+          <% } else if (!currentUser) { %>
+            <form action="/auth/demo" method="POST">
+              <button type="submit" class="px-6 py-2 rounded-full bg-slate-900 dark:bg-teal-500 text-white text-xs font-display font-bold">
+                Log in to Follow &amp; Message
+              </button>
+            </form>
+          <% } %>
+        </div>
+
+        <!-- Badges & Dirty Deletes -->
+        <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+          <% if (profileUser.badges && profileUser.badges.length > 0) { %>
+            <% profileUser.badges.forEach((badge) => { %>
+              <span class="px-3 py-1 rounded-full bg-lime/15 border border-lime/40 text-lime font-display font-bold text-xs">
+                <%= badge %>
+              </span>
+            <% }) %>
+          <% } %>
+
+          <% if (profileUser.dirtyDeletesCount > 0) { %>
+            <span class="px-3 py-1 rounded-full bg-crimson/15 border border-crimson/40 text-crimson font-display font-bold text-xs">
+              🗑️ Dirty Deletes: <%= profileUser.dirtyDeletesCount %>
+            </span>
+          <% } %>
+        </div>
+      </div>
+    </section>
+
+    <!-- Recent Aura Ledger -->
+    <% if (transactions && transactions.length > 0) { %>
+      <section class="aura-glass rounded-3xl p-4 sm:p-5 space-y-2.5">
+        <h2 class="font-display font-bold text-xs uppercase tracking-wider text-zinc-400">Recent Aura Ledger</h2>
+        <div class="space-y-1.5">
+          <% transactions.forEach((tx) => { %>
+            <div class="flex items-center justify-between text-xs py-1.5 border-b border-borderline/60 last:border-0">
+              <span class="text-zinc-300"><%= tx.note || tx.type %></span>
+              <span class="font-display font-bold <%= tx.amount >= 0 ? 'text-lime' : 'text-crimson' %>">
+                <%= tx.amount >= 0 ? '+' + tx.amount : tx.amount %> Aura
+              </span>
+            </div>
+          <% }) %>
+        </div>
+      </section>
+    <% } %>
+
+    <!-- User Posts -->
+    <div class="space-y-4">
+      <h2 class="font-display font-bold text-sm uppercase tracking-wider text-zinc-400 px-1">Drops by @<%= profileUser.username %></h2>
+      <% if (posts.length === 0) { %>
+        <div class="aura-glass rounded-3xl p-8 text-center text-zinc-500 text-sm">
+          No drops yet.
+        </div>
+      <% } else { %>
+        <% posts.forEach((post, idx) => { %>
+          <%- include('partials/post-card', { post, cardIndex: idx }) %>
+        <% }) %>
+      <% } %>
+    </div>
+  </main>
+
+  <%- include('partials/sidebar-right') %>
+</div>
+
+<% if (currentUser && currentUser._id.toString() === profileUser._id.toString()) { %>
+  <!-- Edit Profile Modal -->
+  <div id="edit-profile-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+    <div class="aura-glass rounded-3xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-display font-bold text-lg text-white">Edit Profile</h3>
+        <button type="button" id="close-edit-profile-btn" class="opacity-60 hover:opacity-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form action="/api/profile" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <!-- Avatar Preview + Upload -->
+        <div class="flex items-center gap-4">
+          <img
+            id="edit-avatar-preview"
+            src="<%= profileUser.avatar || '' %>"
+            alt="Avatar preview"
+            class="w-16 h-16 rounded-full object-cover border-2 border-lime <%= profileUser.avatar ? '' : 'hidden' %>"
+          />
+          <div
+            id="edit-avatar-fallback"
+            class="w-16 h-16 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 text-white font-display font-bold text-xl flex items-center justify-center shrink-0 <%= profileUser.avatar ? 'hidden' : '' %>"
+          >
+            <%= (profileUser.displayName || profileUser.username || 'AU').slice(0, 2).toUpperCase() %>
+          </div>
+          <label class="cursor-pointer px-4 py-2 rounded-full aura-pill-btn text-xs font-display font-bold">
+            <span>Upload Profile Picture</span>
+            <input id="edit-avatar-input" type="file" name="avatar" accept="image/*" class="hidden" />
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Display Name</label>
+          <input
+            type="text"
+            name="displayName"
+            required
+            maxlength="40"
+            value="<%= profileUser.displayName || profileUser.username %>"
+            class="w-full aura-input rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold mb-1">Profile Caption (Bio)</label>
+          <textarea
+            name="bio"
+            rows="3"
+            maxlength="160"
+            placeholder="Write a vibe or caption for your profile..."
+            class="w-full aura-input rounded-2xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-400 resize-none"
+          ><%= profileUser.bio || '' %></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="cancel-edit-profile-btn" class="px-4 py-2 rounded-full aura-pill-btn text-xs font-semibold">
+            Cancel
+          </button>
+          <button type="submit" class="btn-shimmer px-5 py-2 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-xs hover:opacity-90 transition">
+            Save Profile ✨
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+<% } %>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,185 @@
+<article
+  data-post-card="<%= post._id %>"
+  style="animation-delay: <%= (typeof cardIndex !== 'undefined' ? Math.min(cardIndex * 70, 350) : 0) %>ms;"
+  class="aura-glass aura-card-hover feed-card-enter rounded-3xl p-4 sm:p-5 <%= post.isCertifiedBars ? 'certified-bars-card' : '' %> <%= post.isAbsolutelyCooked ? 'absolutely-cooked-card' : '' %>"
+>
+  <!-- Top Badges Row (Certified Bars / Absolutely Cooked) -->
+  <div class="flex flex-wrap items-center gap-2 mb-2 <%= (post.isCertifiedBars || post.isAbsolutelyCooked) ? '' : 'hidden' %>" data-post-badges>
+    <span
+      data-certified-bars-badge
+      class="<%= post.isCertifiedBars ? 'inline-flex' : 'hidden' %> items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber/20 border border-amber text-amber font-display font-bold text-[11px] tracking-wide"
+    >
+      CERTIFIED BARS 🎤
+    </span>
+    <span
+      data-cooked-stamp
+      class="<%= post.isAbsolutelyCooked ? 'inline-flex' : 'hidden' %> cooked-stamp"
+    >
+      ABSOLUTELY COOKED 💀
+    </span>
+  </div>
+
+  <!-- Author Header -->
+  <div class="flex items-start justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <a
+        href="/profile/<%= post.author.username %>"
+        class="w-10 h-10 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 text-white font-display font-bold flex items-center justify-center text-sm shrink-0 overflow-hidden"
+      >
+        <% if (post.author && post.author.avatar) { %>
+          <img src="<%= post.author.avatar %>" alt="<%= post.author.username %>" class="w-full h-full object-cover" />
+        <% } else { %>
+          <%= ((post.author && (post.author.displayName || post.author.username)) || 'AU').slice(0, 2).toUpperCase() %>
+        <% } %>
+      </a>
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <a href="/profile/<%= post.author.username %>" class="font-display font-bold text-sm text-white hover:text-lime transition truncate">
+            <%= post.author.displayName || post.author.username %>
+          </a>
+          <span class="text-xs text-zinc-500">@<%= post.author.username %></span>
+          <span class="px-2 py-0.5 rounded-md bg-obsidian border border-borderline text-[10px] font-display font-bold <%= post.author.auraPoints < 0 ? 'text-crimson' : 'text-lime' %>" data-author-aura="<%= post.author._id %>">
+            <%= post.author.auraPoints %> Aura • <%= post.author.auraTier %>
+          </span>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] text-zinc-500 mt-0.5">
+          <span class="uppercase tracking-wider font-semibold text-zinc-400">#<%= post.category %></span>
+          <span>•</span>
+          <span><%= new Date(post.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) %></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <% if (currentUser && currentUser._id.toString() !== post.author._id.toString()) { %>
+        <button
+          type="button"
+          data-follow-btn="<%= post.author._id %>"
+          data-following="<%= post.isFollowingAuthor ? 'true' : 'false' %>"
+          class="px-3.5 py-1.5 rounded-full text-xs font-display font-bold transition <%= post.isFollowingAuthor ? 'aura-pill-btn text-zinc-400' : 'bg-slate-900 dark:bg-teal-500 text-white hover:opacity-90' %>"
+        >
+          <%= post.isFollowingAuthor ? 'Following' : 'Follow' %>
+        </button>
+      <% } %>
+      <% if (post.openToMog && !post.mogBattle && currentUser && currentUser._id.toString() !== post.author._id.toString()) { %>
+        <button
+          type="button"
+          data-open-mog-modal="<%= post._id %>"
+          class="px-2.5 py-1 rounded-lg bg-lime/15 border border-lime/40 text-lime font-display font-bold text-[11px] hover:bg-lime hover:text-obsidian transition"
+        >
+          Mog This Post 🗿
+        </button>
+      <% } else if (post.openToMog && !post.mogBattle) { %>
+        <span class="px-2 py-0.5 rounded-md bg-zinc-800 text-zinc-400 text-[10px] font-semibold">Open to Mog 🗿</span>
+      <% } %>
+
+      <% if (currentUser && currentUser._id.toString() === post.author._id.toString()) { %>
+        <button
+          type="button"
+          data-delete-post="<%= post._id %>"
+          data-dirty-delete="<%= post.isWithinDirtyDeleteWindow ? 'true' : 'false' %>"
+          title="<%= post.isWithinDirtyDeleteWindow ? 'Dirty Delete (<10m): -15 Aura penalty!' : 'Delete post' %>"
+          class="p-1.5 rounded-lg text-zinc-500 hover:text-crimson hover:bg-crimson/10 transition"
+        >
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+        </button>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Post Content (if not already shown inside Mog Battle side-by-side) -->
+  <% if (!post.mogBattle) { %>
+    <p class="mt-3 text-[15px] leading-relaxed text-zinc-100 whitespace-pre-line"><%= post.content %></p>
+
+    <% if (post.imageUrl) { %>
+      <div class="mt-3 relative rounded-2xl overflow-hidden border border-borderline bg-obsidian">
+        <span
+          data-slaps-sticker
+          class="slaps-sticker <%= post.isCertifiedSlaps ? '' : 'hidden' %>"
+        >
+          CERTIFIED SLAPS!
+        </span>
+        <img src="<%= post.imageUrl %>" alt="Post visual" class="w-full max-h-[420px] object-cover" />
+      </div>
+    <% } %>
+  <% } else { %>
+    <%- include('mog-card', { post }) %>
+  <% } %>
+
+  <!-- Culture-Native Reaction Bar -->
+  <div class="mt-4 pt-3 border-t border-borderline/70 flex flex-wrap items-center gap-2">
+    <!-- Clock It 🤌 (Hold-to-Charge) -->
+    <button
+      type="button"
+      data-clock-btn="<%= post._id %>"
+      class="clock-btn flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-display font-bold transition <%= post.userClockMode ? 'bg-electric/20 border-electric text-white' : 'bg-obsidian border-borderline text-zinc-300 hover:border-electric/60' %>"
+      title="Tap for +2 Aura, or Press & Hold (0.65s) for Deep Clock (+5 Aura)"
+    >
+      <span class="clock-fill"></span>
+      <span>🤌</span>
+      <span>Clock It</span>
+      <span class="px-1.5 py-0.5 rounded bg-card/80 text-electric" data-clock-count><%= post.clockedCount %></span>
+      <span class="text-[10px] text-zinc-400 hidden sm:inline">(<span data-deep-clock-count><%= post.deepClockedCount %></span> deep)</span>
+    </button>
+
+    <!-- Spitting Bars 🎤 (+4 Aura) -->
+    <button
+      type="button"
+      data-bars-btn="<%= post._id %>"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-display font-bold transition <%= post.userBars ? 'bg-amber/20 border-amber text-amber' : 'bg-obsidian border-borderline text-zinc-300 hover:border-amber/60' %>"
+      title="Spitting Bars (+4 Aura • 25+ unlocks Certified Bars)"
+    >
+      <span>🎤</span>
+      <span>Bars</span>
+      <span class="px-1.5 py-0.5 rounded bg-card/80 text-amber" data-bars-count><%= post.barsCount %></span>
+    </button>
+
+    <!-- Bussin' / Slaps 🎧 (+3 Aura) -->
+    <button
+      type="button"
+      data-slaps-btn="<%= post._id %>"
+      class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-display font-bold transition <%= post.userSlaps ? 'bg-lime/20 border-lime text-lime' : 'bg-obsidian border-borderline text-zinc-300 hover:border-lime/60' %>"
+      title="Bussin' / Slaps (+3 Aura • 30+ unlocks Certified Slaps sticker)"
+    >
+      <span>🎧</span>
+      <span>Slaps</span>
+      <span class="px-1.5 py-0.5 rounded bg-card/80 text-lime" data-slaps-count><%= post.slapsCount %></span>
+    </button>
+  </div>
+
+  <!-- Dual-Mode "Cooked" Tug-of-War Meter -->
+  <div class="mt-3 bg-obsidian/80 border border-borderline rounded-xl p-3 space-y-2">
+    <div class="flex items-center justify-between gap-2 text-xs">
+      <button
+        type="button"
+        data-cook-btn="<%= post._id %>"
+        data-cook-side="cook"
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-display font-bold transition <%= post.userCookSide === 'cook' ? 'bg-lime text-obsidian border-lime' : 'bg-card border-borderline text-zinc-300 hover:border-lime/60' %>"
+      >
+        <span>👨‍🍳 Let 'Em Cook</span>
+        <span data-cook-count><%= post.letEmCookCount %></span>
+      </button>
+
+      <div class="text-[11px] font-display font-bold text-zinc-400">
+        <span class="text-lime" data-cook-pct><%= post.cookPct %></span>%
+        <span class="mx-1 text-zinc-600">vs</span>
+        <span class="text-crimson" data-cooked-pct><%= post.cookedPct %></span>%
+      </div>
+
+      <button
+        type="button"
+        data-cooked-btn="<%= post._id %>"
+        data-cook-side="cooked"
+        class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-display font-bold transition <%= post.userCookSide === 'cooked' ? 'bg-crimson text-white border-crimson' : 'bg-card border-borderline text-zinc-300 hover:border-crimson/60' %>"
+      >
+        <span data-cooked-count><%= post.broIsCookedCount %></span>
+        <span>Bro is Cooked 💀</span>
+      </button>
+    </div>
+
+    <div class="h-2 w-full rounded-full bg-card overflow-hidden flex">
+      <div data-cook-bar style="width: <%= post.cookPct %>%" class="bg-lime transition-all duration-300"></div>
+      <div data-cooked-bar style="width: <%= post.cookedPct %>%" class="bg-crimson transition-all duration-300"></div>
+    </div>
+  </div>
+</article>

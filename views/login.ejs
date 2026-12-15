@@ -1,0 +1,64 @@
+<%- include('partials/header') %>
+
+<div class="min-h-[85vh] flex items-center justify-center px-4 py-10">
+  <div class="bg-card border border-borderline rounded-3xl max-w-md w-full p-7 space-y-6 shadow-2xl">
+    <div class="text-center space-y-2">
+      <div class="w-12 h-12 rounded-2xl bg-lime text-obsidian font-display font-bold text-2xl flex items-center justify-center mx-auto shadow-[0_0_24px_rgba(204,255,0,0.3)]">
+        A
+      </div>
+      <h1 class="font-display font-bold text-2xl text-white">Sign in to AURA</h1>
+      <p class="text-xs text-zinc-400">No likes. No retweets. Pure Aura farming.</p>
+    </div>
+
+    <% if (error) { %>
+      <div class="rounded-xl bg-crimson/15 border border-crimson/50 px-3.5 py-2.5 text-xs text-crimson font-semibold">
+        <%= error %>
+      </div>
+    <% } %>
+
+    <!-- One-Click Demo Gen-Z Account -->
+    <form action="/auth/demo" method="POST">
+      <button type="submit" class="w-full py-3 rounded-xl bg-lime text-obsidian font-display font-bold text-sm hover:brightness-110 transition shadow-[0_0_20px_rgba(204,255,0,0.25)]">
+        ⚡ Instant Demo Gen-Z Account
+      </button>
+    </form>
+
+    <div class="relative flex items-center py-1">
+      <div class="flex-grow border-t border-borderline"></div>
+      <span class="flex-shrink mx-3 text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">or sign in</span>
+      <div class="flex-grow border-t border-borderline"></div>
+    </div>
+
+    <form action="/auth/login" method="POST" class="space-y-3.5">
+      <div>
+        <label class="block text-xs font-semibold text-zinc-300 mb-1">@Handle</label>
+        <input
+          type="text"
+          name="username"
+          required
+          placeholder="kaizen"
+          class="w-full bg-obsidian border border-borderline rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-lime"
+        />
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-zinc-300 mb-1">Password</label>
+        <input
+          type="password"
+          name="password"
+          required
+          placeholder="••••••••"
+          class="w-full bg-obsidian border border-borderline rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-lime"
+        />
+      </div>
+      <button type="submit" class="w-full py-2.5 rounded-xl bg-electric text-white font-display font-bold text-sm hover:brightness-110 transition">
+        Lock In →
+      </button>
+    </form>
+
+    <p class="text-center text-xs text-zinc-400">
+      New here? <a href="/register" class="text-lime font-semibold hover:underline">Claim your @handle (+100 Aura)</a>
+    </p>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

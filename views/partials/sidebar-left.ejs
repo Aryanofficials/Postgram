@@ -1,0 +1,119 @@
+<aside class="hidden lg:flex flex-col justify-between w-64 shrink-0 sticky top-0 h-screen py-6 pr-5 border-r border-borderline">
+  <div class="space-y-5">
+    <!-- Logo + Theme Toggle -->
+    <div class="flex items-center justify-between px-2">
+      <a href="/" class="flex items-center gap-3 group">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-teal-400 to-cyan-500 text-white font-display font-bold text-xl flex items-center justify-center shadow-md group-hover:scale-105 transition">
+          A
+        </div>
+        <div>
+          <div class="font-display font-bold text-xl tracking-tight leading-none">AURA</div>
+          <div class="text-[10px] font-semibold tracking-widest text-zinc-500 uppercase mt-1">Broadcast Moments</div>
+        </div>
+      </a>
+
+      <button
+        type="button"
+        data-theme-toggle
+        title="Toggle Dark / Light Mode"
+        class="w-9 h-9 rounded-full aura-pill-btn flex items-center justify-center shrink-0"
+      >
+        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber"></i>
+      </button>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="space-y-1">
+      <a href="/" class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'feed' && (typeof activeFilter === 'undefined' || activeFilter === 'all')) ? 'aura-glass text-lime shadow-sm' : 'text-zinc-400 hover:text-white' %>">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span>The Feed</span>
+      </a>
+      <a href="/?filter=mog" class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition <%= (typeof activeFilter !== 'undefined' && activeFilter === 'mog') ? 'aura-glass text-lime shadow-sm' : 'text-zinc-400 hover:text-white' %>">
+        <i data-lucide="swords" class="w-4 h-4"></i>
+        <span>Mog Battles 🗿</span>
+      </a>
+      <a href="/messages" class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'messages') ? 'aura-glass text-lime shadow-sm' : 'text-zinc-400 hover:text-white' %>">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        <span>Messages</span>
+      </a>
+      <a href="/leaderboard" class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'leaderboard') ? 'aura-glass text-lime shadow-sm' : 'text-zinc-400 hover:text-white' %>">
+        <i data-lucide="trophy" class="w-4 h-4"></i>
+        <span>Leaderboard</span>
+      </a>
+      <% if (currentUser) { %>
+        <a href="/profile/<%= currentUser.username %>" class="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl text-sm font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'profile') ? 'aura-glass text-lime shadow-sm' : 'text-zinc-400 hover:text-white' %>">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span>Profile</span>
+        </a>
+      <% } %>
+    </nav>
+
+    <!-- Current User Aura Card -->
+    <% if (currentUser) { %>
+      <div class="aura-glass rounded-3xl p-4 space-y-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 text-white font-display font-bold flex items-center justify-center text-sm shrink-0 overflow-hidden">
+            <% if (currentUser.avatar) { %>
+              <img src="<%= currentUser.avatar %>" alt="<%= currentUser.username %>" class="w-full h-full object-cover" />
+            <% } else { %>
+              <%= (currentUser.displayName || currentUser.username || 'AU').slice(0, 2).toUpperCase() %>
+            <% } %>
+          </div>
+          <div class="min-w-0">
+            <a href="/profile/<%= currentUser.username %>" class="font-display font-bold text-sm text-white truncate block hover:underline">
+              <%= currentUser.displayName || currentUser.username %>
+            </a>
+            <div class="text-xs text-zinc-500 truncate">@<%= currentUser.username %></div>
+          </div>
+        </div>
+
+        <div class="aura-input rounded-2xl p-3 flex items-center justify-between">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Your Aura</div>
+            <div class="font-display font-bold text-xl text-lime" data-current-user-aura="<%= currentUser._id %>">
+              <%= currentUser.auraPoints %>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full aura-pill-btn text-[11px] font-display font-bold" data-current-user-tier="<%= currentUser._id %>">
+            <%= currentUser.auraTier %>
+          </span>
+        </div>
+
+        <% if (currentUser.dirtyDeletesCount > 0) { %>
+          <div class="text-[11px] text-crimson font-semibold flex items-center gap-1.5">
+            <span>🗑️</span> Dirty Deletes: <%= currentUser.dirtyDeletesCount %>
+          </div>
+        <% } %>
+      </div>
+    <% } else { %>
+      <div class="aura-glass rounded-3xl p-4 space-y-3">
+        <div class="text-xs text-zinc-400 leading-relaxed">
+          Start with <span class="text-lime font-bold">100 Aura</span>. Clock takes, drop bars, and dodge getting Cooked.
+        </div>
+        <form action="/auth/demo" method="POST">
+          <button type="submit" class="btn-shimmer w-full py-2.5 px-3 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-xs hover:opacity-90 transition">
+            ⚡ Demo Gen-Z Account
+          </button>
+        </form>
+        <div class="flex gap-2">
+          <a href="/login" class="flex-1 text-center py-2 rounded-full aura-pill-btn text-xs font-semibold">
+            Log In
+          </a>
+          <a href="/register" class="flex-1 text-center py-2 rounded-full aura-pill-btn text-xs font-semibold">
+            Sign Up
+          </a>
+        </div>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (currentUser) { %>
+    <form action="/auth/logout" method="POST">
+      <button type="submit" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-full aura-pill-btn text-xs font-semibold hover:text-crimson transition">
+        <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        <span>Log Out</span>
+      </button>
+    </form>
+  <% } %>
+</aside>

@@ -1,0 +1,44 @@
+  <!-- Floating Pill Mobile & Tablet Bottom Navigation (matches reference UI) -->
+  <div class="lg:hidden fixed bottom-3 inset-x-0 z-40 px-4 pointer-events-none">
+    <nav class="floating-bottom-nav pointer-events-auto max-w-md mx-auto rounded-full px-3 py-2 flex items-center justify-around">
+      <a href="/" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'feed' && (typeof activeFilter === 'undefined' || activeFilter === 'all')) ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
+        <i data-lucide="home" class="w-4 h-4"></i>
+        <span>Home</span>
+      </a>
+      <a href="/messages" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'messages') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
+        <i data-lucide="message-circle" class="w-4 h-4"></i>
+        <span>Chat</span>
+      </a>
+      <a href="/?filter=mog" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeFilter !== 'undefined' && activeFilter === 'mog') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
+        <i data-lucide="swords" class="w-4 h-4"></i>
+        <span>Mog</span>
+      </a>
+      <a href="/leaderboard" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'leaderboard') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
+        <i data-lucide="trophy" class="w-4 h-4"></i>
+        <span>Ranks</span>
+      </a>
+      <% if (currentUser) { %>
+        <a href="/profile/<%= currentUser.username %>" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'profile') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
+          <i data-lucide="user" class="w-4 h-4"></i>
+          <span>Profile</span>
+        </a>
+      <% } else { %>
+        <a href="/login" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold text-zinc-500">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Login</span>
+        </a>
+      <% } %>
+    </nav>
+  </div>
+
+  <script>
+    window.AURA_CURRENT_USER_ID = "<%= currentUser ? currentUser._id : '' %>";
+  </script>
+  <script src="/js/feed.js"></script>
+  <script>
+    if (window.lucide) {
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560">
+  <defs>
+    <linearGradient id="bg3" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111612"/>
+      <stop offset="100%" stop-color="#171722"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="560" fill="url(#bg3)"/>
+  <rect x="60" y="60" width="680" height="440" rx="24" fill="#13131A" stroke="#2D3728" stroke-width="2"/>
+  <path d="M275 185 L340 135 L460 135 L525 185 L500 265 L465 255 L465 385 L335 385 L335 255 L300 265 Z" fill="#1F2421" stroke="#CCFF00" stroke-width="3"/>
+  <circle cx="400" cy="235" r="24" fill="none" stroke="#CCFF00" stroke-width="2.5"/>
+  <rect x="335" y="392" width="56" height="78" rx="8" fill="#181822" stroke="#CCFF00" stroke-width="1.5"/>
+  <rect x="409" y="392" width="56" height="78" rx="8" fill="#181822" stroke="#CCFF00" stroke-width="1.5"/>
+  <text x="96" y="114" fill="#CCFF00" font-family="sans-serif" font-size="20" font-weight="800" letter-spacing="2">CHALLENGER // GORE-TEX + PARACHUTE</text>
+  <text x="96" y="476" fill="#E5E7EB" font-family="sans-serif" font-size="22" font-weight="700">Tech Shell + Salomon XT-6s</text>
+</svg>

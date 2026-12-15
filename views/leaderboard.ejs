@@ -1,0 +1,99 @@
+<%- include('partials/header') %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6">
+  <%- include('partials/sidebar-left') %>
+
+  <main class="flex-1 min-w-0 py-6 space-y-5">
+    <!-- Header Banner -->
+    <div class="aura-glass rounded-2xl p-5 sm:p-6 feed-card-enter">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div>
+          <h1 class="font-display font-bold text-2xl sm:text-3xl text-white flex items-center gap-2.5">
+            <span class="animate-bounce">🏆</span> Global Aura Leaderboard
+          </h1>
+          <p class="text-xs text-zinc-400 mt-1">Real-time rankings across all Aura farmers. Final Boss unlocks at 2,000+ Aura.</p>
+        </div>
+        <a href="/" class="btn-shimmer px-4 py-2 rounded-xl bg-lime text-obsidian font-display font-bold text-xs hover:brightness-110 active:scale-95 transition">
+          Farm More Aura ⚡
+        </a>
+      </div>
+
+      <!-- Top 3 Podium Cards -->
+      <% if (leaderboard.length > 0) { %>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+          <% leaderboard.slice(0, 3).forEach((podiumUser, pIdx) => { %>
+            <% const pName = podiumUser.displayName || podiumUser.username || 'Anon'; %>
+            <% const pUser = podiumUser.username || 'anon'; %>
+            <% const pAura = typeof podiumUser.auraPoints === 'number' ? podiumUser.auraPoints : 100; %>
+            <% const pRing = pIdx === 0 ? 'border-amber/70 shadow-[0_0_24px_rgba(255,183,3,0.18)]' : pIdx === 1 ? 'border-zinc-400/50' : 'border-orange-500/50'; %>
+            <% const pMedal = pIdx === 0 ? '👑 #1' : pIdx === 1 ? '🥈 #2' : '🥉 #3'; %>
+            <a href="/profile/<%= pUser %>" class="aura-card-hover rounded-2xl bg-obsidian/90 border <%= pRing %> p-4 flex flex-col items-center text-center gap-2">
+              <span class="font-display font-bold text-xs <%= pIdx === 0 ? 'text-amber' : pIdx === 1 ? 'text-zinc-300' : 'text-orange-400' %>"><%= pMedal %></span>
+              <div class="w-12 h-12 rounded-full bg-gradient-to-br from-teal-400 to-indigo-500 text-white font-display font-bold flex items-center justify-center text-sm shadow-lg overflow-hidden">
+                <% if (podiumUser.avatar) { %>
+                  <img src="<%= podiumUser.avatar %>" alt="<%= pUser %>" class="w-full h-full object-cover" />
+                <% } else { %>
+                  <%= pName.slice(0, 2).toUpperCase() %>
+                <% } %>
+              </div>
+              <div class="min-w-0 w-full">
+                <div class="font-display font-bold text-sm text-white truncate"><%= pName %></div>
+                <div class="text-[11px] text-zinc-500 truncate">@<%= pUser %></div>
+              </div>
+              <div class="font-display font-bold text-xl <%= pAura < 0 ? 'text-crimson' : 'text-lime' %>"><%= pAura %></div>
+              <span class="px-2 py-0.5 rounded-md bg-card border border-borderline text-[10px] font-semibold text-zinc-300"><%= podiumUser.auraTier || 'Side Character' %></span>
+            </a>
+          <% }) %>
+        </div>
+      <% } %>
+
+      <!-- Full Rankings List -->
+      <div class="space-y-2.5">
+        <% leaderboard.forEach((user, idx) => { %>
+          <% const safeName = user.displayName || user.username || 'Anon'; %>
+          <% const safeUsername = user.username || 'anon'; %>
+          <% const safeAura = typeof user.auraPoints === 'number' ? user.auraPoints : 100; %>
+          <% const safeTier = user.auraTier || 'Side Character'; %>
+          <% const progressPct = Math.max(0, Math.min(100, Math.round((safeAura / 2000) * 100))); %>
+          <a href="/profile/<%= safeUsername %>" class="aura-card-hover flex items-center justify-between p-3.5 rounded-xl bg-obsidian/80 border border-borderline hover:border-lime/50 transition group">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <span class="font-display font-bold text-base w-7 text-center <%= idx === 0 ? 'text-amber' : idx === 1 ? 'text-zinc-300' : idx === 2 ? 'text-orange-400' : 'text-zinc-500' %>">
+                #<%= idx + 1 %>
+              </span>
+              <div class="w-10 h-10 rounded-full bg-gradient-to-br from-electric to-lime text-obsidian font-display font-bold flex items-center justify-center text-xs shrink-0 group-hover:scale-105 transition">
+                <%= safeName.slice(0, 2).toUpperCase() %>
+              </div>
+              <div class="min-w-0 flex-1 pr-3">
+                <div class="font-display font-bold text-sm text-white group-hover:text-lime transition truncate">
+                  <%= safeName %>
+                </div>
+                <div class="text-xs text-zinc-500 flex items-center gap-2 flex-wrap">
+                  <span>@<%= safeUsername %></span>
+                  <span>•</span>
+                  <span><%= safeTier %></span>
+                  <% if (user.dirtyDeletesCount > 0) { %>
+                    <span class="text-crimson font-semibold">• 🗑️ <%= user.dirtyDeletesCount %></span>
+                  <% } %>
+                </div>
+                <div class="mt-1.5 h-1.5 w-full max-w-[200px] rounded-full bg-card overflow-hidden">
+                  <div style="width: <%=progressPct%>%" class="h-full bg-gradient-to-r from-electric to-lime rounded-full transition-all duration-500"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0 ml-3">
+              <div class="font-display font-bold text-lg <%= safeAura < 0 ? 'text-crimson' : 'text-lime' %>">
+                <%= safeAura %>
+              </div>
+              <div class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">AURA</div>
+            </div>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+  </main>
+
+  <%- include('partials/sidebar-right') %>
+</div>
+
+<%- include('partials/footer') %>

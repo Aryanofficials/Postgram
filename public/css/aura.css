@@ -1,0 +1,350 @@
+:root {
+  /* Light Mode — Airy Aqua-Ice & Frosted White (inspired by reference) */
+  --bg-obsidian: #EFF7F9;
+  --bg-card: rgba(255, 255, 255, 0.88);
+  --bg-card-solid: #FFFFFF;
+  --bg-subtle: rgba(255, 255, 255, 0.72);
+  --border-subtle: rgba(15, 23, 42, 0.08);
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --accent-lime: #0EA5A4;
+  --accent-purple: #6366F1;
+  --accent-gold: #F59E0B;
+  --accent-crimson: #F43F5E;
+}
+
+html.dark {
+  /* Dark Mode — Sleek Midnight Glass */
+  --bg-obsidian: #09090E;
+  --bg-card: rgba(18, 18, 26, 0.86);
+  --bg-card-solid: #12121A;
+  --bg-subtle: rgba(24, 24, 34, 0.78);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --text-primary: #F4F4F5;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+}
+
+body {
+  background-color: var(--bg-obsidian);
+  color: var(--text-primary);
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  overflow-x: hidden;
+  position: relative;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Soft Aqua-Cyan top gradient wash in Light Mode (like the reference UI) */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -5%, rgba(103, 232, 249, 0.42), transparent 65%),
+    radial-gradient(circle at 12% 20%, rgba(165, 243, 252, 0.45), transparent 45%),
+    radial-gradient(circle at 88% 15%, rgba(199, 210, 254, 0.32), transparent 45%),
+    linear-gradient(180deg, #E2F6FA 0%, #F4F8FA 48%, #F8FAFC 100%);
+  pointer-events: none;
+  z-index: -1;
+}
+
+html.dark body::before {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.14), transparent 42%),
+    radial-gradient(circle at 82% 18%, rgba(14, 165, 164, 0.12), transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(244, 63, 94, 0.08), transparent 45%),
+    linear-gradient(180deg, #09090E 0%, #0D0D14 100%);
+}
+
+.font-display {
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+/* Adaptive text helpers across Light & Dark mode */
+.text-white { color: var(--text-primary) !important; }
+.text-zinc-100 { color: var(--text-primary) !important; }
+.text-zinc-200 { color: var(--text-secondary) !important; }
+.text-zinc-300 { color: var(--text-secondary) !important; }
+.text-zinc-400 { color: var(--text-muted) !important; }
+.text-zinc-500 { color: var(--text-muted) !important; }
+.hover\:text-white:hover { color: var(--text-primary) !important; }
+
+html:not(.dark) .bg-zinc-800 { background-color: #E2E8F0 !important; }
+html:not(.dark) .hover\:bg-zinc-800:hover { background-color: #E2E8F0 !important; }
+html.dark .bg-zinc-800 { background-color: #27272A !important; }
+html.dark .hover\:bg-zinc-800:hover { background-color: #27272A !important; }
+
+/* Keep crisp white text on solid colored buttons & badges */
+.bg-lime.text-obsidian,
+.bg-amber.text-obsidian,
+.bg-electric.text-white,
+.bg-crimson.text-white,
+.bg-slate-900.text-white,
+.bg-black\/75.text-white,
+.dark\:bg-teal-500.text-white {
+  color: #FFFFFF !important;
+}
+
+/* Frosted Glass Cards (rounded, soft depth like the reference) */
+.aura-glass {
+  background: var(--bg-card);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+
+html.dark .aura-glass {
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.aura-pill-btn {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  transition: all 0.2s ease;
+}
+
+.aura-pill-btn:hover {
+  border-color: rgba(14, 165, 164, 0.45);
+  transform: translateY(-1px);
+}
+
+.aura-input {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.aura-card-hover {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+}
+
+.aura-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(14, 165, 164, 0.42);
+  box-shadow: 0 18px 36px -14px rgba(14, 165, 164, 0.18);
+}
+
+/* Floating Pill Bottom Nav (matches reference mobile nav) */
+.floating-bottom-nav {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+}
+
+html.dark .floating-bottom-nav {
+  background: rgba(22, 22, 32, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+}
+
+/* Staggered card entrance */
+.feed-card-enter {
+  opacity: 0;
+  transform: translateY(16px) scale(0.985);
+  animation: cardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes cardEnter {
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Shimmer CTA */
+.btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-shimmer::after {
+  content: '';
+  position: absolute;
+  top: -50%;
+  left: -75%;
+  width: 50%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-22deg);
+  transition: left 0.55s ease;
+}
+
+.btn-shimmer:hover::after {
+  left: 135%;
+}
+
+/* Certified Bars 🎤 (25+ bars) */
+.certified-bars-card {
+  position: relative;
+  border: 1.5px solid #F59E0B !important;
+  box-shadow: 0 10px 30px rgba(245, 158, 11, 0.16) !important;
+  background: linear-gradient(155deg, rgba(254, 243, 199, 0.5) 0%, var(--bg-card-solid) 55%) !important;
+}
+
+html.dark .certified-bars-card {
+  background: linear-gradient(155deg, rgba(245, 158, 11, 0.12) 0%, var(--bg-card-solid) 50%) !important;
+}
+
+/* Absolutely Cooked 💀 (>= 70% cooked with 10+ votes) */
+.absolutely-cooked-card {
+  border-color: rgba(244, 63, 94, 0.65) !important;
+  background: linear-gradient(160deg, rgba(255, 228, 230, 0.65) 0%, var(--bg-card-solid) 65%) !important;
+}
+
+html.dark .absolutely-cooked-card {
+  background: linear-gradient(160deg, rgba(244, 63, 94, 0.16) 0%, var(--bg-card-solid) 65%) !important;
+}
+
+/* Tilted "CERTIFIED SLAPS!" sticker */
+.slaps-sticker {
+  position: absolute;
+  top: 14px;
+  right: -8px;
+  transform: rotate(8deg);
+  background: #0EA5A4;
+  color: #FFFFFF;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(14, 165, 164, 0.35);
+  z-index: 15;
+  pointer-events: none;
+  animation: stampPop 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Absolutely Cooked stamp */
+.cooked-stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transform: rotate(-2deg);
+  border: 2px solid #F43F5E;
+  color: #E11D48;
+  background: rgba(255, 228, 230, 0.85);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  padding: 3px 10px;
+  border-radius: 999px;
+  animation: stampPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Clock It 🤌 Hold-to-charge button */
+.clock-btn {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.clock-btn:active { transform: scale(0.95); }
+
+.clock-btn .clock-fill {
+  position: absolute;
+  inset: 0;
+  width: 0%;
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.22), rgba(14, 165, 164, 0.32), rgba(99, 102, 241, 0.55));
+  transition: none;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.clock-btn > *:not(.clock-fill) {
+  position: relative;
+  z-index: 1;
+}
+
+.clock-btn.charging {
+  border-color: #6366F1 !important;
+  box-shadow: 0 0 18px rgba(99, 102, 241, 0.35);
+  transform: scale(0.97);
+}
+
+.clock-btn.deep-burst {
+  animation: deepClockBurst 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes deepClockBurst {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0.65); }
+  45% { transform: scale(1.1); box-shadow: 0 0 0 16px rgba(99, 102, 241, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
+}
+
+.count-pop {
+  display: inline-block;
+  animation: countPop 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes countPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.35); color: #0EA5A4; }
+  100% { transform: scale(1); }
+}
+
+.floating-aura-pop {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9999;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 800;
+  font-size: 0.85rem;
+  animation: floatUpFade 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes floatUpFade {
+  0% { opacity: 0; transform: translate(-50%, 4px) scale(0.75); }
+  20% { opacity: 1; transform: translate(-50%, -10px) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -54px) scale(0.95); }
+}
+
+.burst-particle {
+  position: fixed;
+  pointer-events: none;
+  z-index: 9998;
+  font-size: 1rem;
+  animation: particleFly 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes particleFly {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6) rotate(0deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--tx)), calc(-50% + var(--ty))) scale(1.15) rotate(var(--rot)); }
+}
+
+.mog-vs-badge {
+  animation: vsPulse 2.2s ease-in-out infinite;
+}
+
+@keyframes vsPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); box-shadow: 0 4px 14px rgba(14, 165, 164, 0.3); }
+  50% { transform: translate(-50%, -50%) scale(1.1); box-shadow: 0 6px 22px rgba(99, 102, 241, 0.45); }
+}
+
+@keyframes stampPop {
+  0% { opacity: 0; transform: scale(1.4) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(8deg); }
+}
+
+.aura-float-toast {
+  animation: toastSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes toastSlide {
+  from { opacity: 0; transform: translateY(12px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #0EA5A4; }
