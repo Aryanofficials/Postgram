@@ -2,6 +2,25 @@
   const socket = typeof io !== 'undefined' ? io() : null;
   const DEEP_CLOCK_DURATION_MS = 650;
 
+  function triggerHaptic(pattern = 15) {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      try {
+        navigator.vibrate(pattern);
+      } catch (e) {}
+    }
+  }
+
+  // Subtle haptic tap feedback on any icon, button, or nav link tap
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.target.closest('button, a, [role="button"], label')) {
+        triggerHaptic(12);
+      }
+    },
+    { passive: true }
+  );
+
   function showToast(message, tone = 'lime') {
     const container = document.getElementById('toast-container');
     if (!container) return;
@@ -154,6 +173,7 @@
 
       async function sendClock(mode) {
         if (mode === 'deep') {
+          triggerHaptic([25, 30, 45]);
           btn.classList.add('deep-burst');
           spawnBurst(btn, ['🤌', '⚡', '💜', '✨']);
           setTimeout(() => btn.classList.remove('deep-burst'), 520);
@@ -599,11 +619,72 @@
       const card = document.querySelector(`[data-post-card="${data.postId}"]`);
       if (card) animateCount(card.querySelector('[data-comments-count]'), data.commentsCount);
       showToast('Comment deleted', 'lime');
+      return;
+    }
+
+    // Toggle Inline Reply Form
+    const replyBtn = e.target.closest('[data-reply-btn]');
+    if (replyBtn) {
+      const commentId = replyBtn.getAttribute('data-reply-btn');
+      const form = document.querySelector(`[data-reply-form="${commentId}"]`);
+      if (form) {
+        form.classList.toggle('hidden');
+        if (!form.classList.contains('hidden')) {
+          const input = form.querySelector('input[name="content"]');
+          if (input) input.focus();
+        }
+      }
+      return;
+    }
+
+    // Comment Feeling / Reaction Pill (🔥 💀 ❤️ 💯)
+    const reactBtn = e.target.closest('[data-comment-react]');
+    if (reactBtn) {
+      const commentId = reactBtn.getAttribute('data-comment-react');
+      const emoji = reactBtn.getAttribute('data-emoji');
+      const data = await apiRequest(`/api/comments/${commentId}/react`, {
+        method: 'POST',
+        body: JSON.stringify({ emoji }),
+      });
+      if (!data) return;
+
+      updateCommentReactionsDOM(commentId, data.reactionCounts);
+      reactBtn.classList.toggle('bg-lime/15', data.active);
+      reactBtn.classList.toggle('border-lime', data.active);
+      reactBtn.classList.toggle('text-lime', data.active);
+      reactBtn.classList.toggle('border-borderline', !data.active);
+      reactBtn.classList.toggle('text-zinc-400', !data.active);
+      const emojiMap = { fire: '🔥', skull: '💀', heart: '❤️', hundred: '💯' };
+      if (data.active) {
+        spawnFloatingAura(reactBtn, emojiMap[emoji] || '✨', '#0EA5A4');
+      }
     }
   });
 
-  // --- Submit Comment Form ---
+  // --- Submit Comment or Reply Form ---
   document.addEventListener('submit', async (e) => {
+    const replyForm = e.target.closest('[data-reply-form]');
+    if (replyForm) {
+      e.preventDefault();
+      const parentCommentId = replyForm.getAttribute('data-reply-form');
+      const postId = replyForm.getAttribute('data-post-id');
+      const input = replyForm.querySelector('input[name="content"]');
+      const content = input ? input.value.trim() : '';
+      if (!content) return;
+
+      input.value = '';
+      replyForm.classList.add('hidden');
+      const data = await apiRequest(`/api/posts/${postId}/comments`, {
+        method: 'POST',
+        body: JSON.stringify({ content, parentCommentId }),
+      });
+      if (!data) return;
+
+      appendCommentDOM(postId, data.comment, data.commentsCount);
+      showToast('↩ Reply posted!', 'lime');
+      return;
+    }
+
     const commentForm = e.target.closest('[data-comment-form]');
     if (!commentForm) return;
     e.preventDefault();
@@ -624,46 +705,148 @@
     showToast('💬 Comment posted!', 'lime');
   });
 
+  function buildReactionPills(commentId, counts = {}, isReply = false) {
+    const rxMeta = [
+      { key: 'fire', icon: '🔥' },
+      { key: 'skull', icon: '💀' },
+      { key: 'heart', icon: '❤️' },
+      { key: 'hundred', icon: '💯' },
+    ];
+    const wrap = document.createElement('div');
+    wrap.className = `flex flex-wrap items-center ${isReply ? 'gap-1' : 'gap-1.5'}`;
+    rxMeta.forEach((rx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-comment-react', commentId);
+      btn.setAttribute('data-emoji', rx.key);
+      btn.className = `inline-flex items-center gap-1 ${
+        isReply ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-0.5 text-[11px]'
+      } rounded-full border border-borderline text-zinc-400 hover:border-lime/50 font-semibold transition`;
+      btn.innerHTML = `<span>${rx.icon}</span><span data-react-count>${counts[rx.key] || 0}</span>`;
+      wrap.appendChild(btn);
+    });
+    return wrap;
+  }
+
+  function updateCommentReactionsDOM(commentId, reactionCounts) {
+    const item = document.querySelector(`[data-comment-item="${commentId}"]`);
+    if (!item || !reactionCounts) return;
+    Object.entries(reactionCounts).forEach(([emoji, count]) => {
+      const btn = item.querySelector(`[data-comment-react="${commentId}"][data-emoji="${emoji}"]`);
+      if (btn) {
+        const countEl = btn.querySelector('[data-react-count]');
+        if (countEl) animateCount(countEl, count);
+      }
+    });
+  }
+
   function appendCommentDOM(postId, comment, commentsCount) {
     const card = document.querySelector(`[data-post-card="${postId}"]`);
     if (!card) return;
     animateCount(card.querySelector('[data-comments-count]'), commentsCount);
 
+    if (card.querySelector(`[data-comment-item="${comment._id}"]`)) return;
+
+    // Nested reply
+    if (comment.parentComment) {
+      const repliesList = card.querySelector(`[data-replies-list="${comment.parentComment}"]`);
+      if (!repliesList) return;
+      repliesList.classList.remove('hidden');
+
+      const item = document.createElement('div');
+      item.setAttribute('data-comment-item', comment._id);
+      item.className = 'rounded-xl bg-obsidian/50 px-2.5 py-2 text-[11px] space-y-1.5';
+
+      const topRow = document.createElement('div');
+      topRow.className = 'flex items-start justify-between gap-2';
+      const left = document.createElement('div');
+      left.className = 'min-w-0';
+      const authorLink = document.createElement('a');
+      authorLink.href = `/profile/${comment.author.username}`;
+      authorLink.className = 'font-display font-bold text-white hover:text-lime transition mr-1';
+      authorLink.textContent = comment.author.displayName || comment.author.username;
+      const textSpan = document.createElement('span');
+      textSpan.className = 'text-zinc-300 break-words';
+      textSpan.textContent = comment.content;
+      left.appendChild(authorLink);
+      left.appendChild(textSpan);
+      topRow.appendChild(left);
+
+      if (window.AURA_CURRENT_USER_ID && comment.author._id === window.AURA_CURRENT_USER_ID) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.setAttribute('data-delete-comment', comment._id);
+        delBtn.className = 'text-zinc-400 hover:text-crimson shrink-0';
+        delBtn.textContent = '✕';
+        topRow.appendChild(delBtn);
+      }
+
+      item.appendChild(topRow);
+      item.appendChild(buildReactionPills(comment._id, comment.reactionCounts, true));
+      repliesList.appendChild(item);
+      return;
+    }
+
+    // Top-level comment
     const list = card.querySelector('[data-comments-list]');
     if (!list) return;
-    if (list.querySelector(`[data-comment-item="${comment._id}"]`)) return;
-
     const noComments = list.querySelector('[data-no-comments]');
     if (noComments) noComments.remove();
 
     const item = document.createElement('div');
     item.setAttribute('data-comment-item', comment._id);
-    item.className = 'flex items-start justify-between gap-2 rounded-2xl aura-input px-3 py-2 text-xs';
+    item.className = 'rounded-2xl aura-input px-3.5 py-2.5 text-xs space-y-2';
 
+    const topRow = document.createElement('div');
+    topRow.className = 'flex items-start justify-between gap-2';
     const left = document.createElement('div');
     left.className = 'min-w-0';
     const authorLink = document.createElement('a');
     authorLink.href = `/profile/${comment.author.username}`;
     authorLink.className = 'font-display font-bold text-white hover:text-lime transition mr-1.5';
     authorLink.textContent = comment.author.displayName || comment.author.username;
-
     const textSpan = document.createElement('span');
     textSpan.className = 'text-zinc-300 break-words';
     textSpan.textContent = comment.content;
-
     left.appendChild(authorLink);
     left.appendChild(textSpan);
-    item.appendChild(left);
+    topRow.appendChild(left);
 
     if (window.AURA_CURRENT_USER_ID && comment.author._id === window.AURA_CURRENT_USER_ID) {
       const delBtn = document.createElement('button');
       delBtn.type = 'button';
       delBtn.setAttribute('data-delete-comment', comment._id);
       delBtn.className = 'text-zinc-400 hover:text-crimson shrink-0';
-      delBtn.title = 'Delete comment';
       delBtn.textContent = '✕';
-      item.appendChild(delBtn);
+      topRow.appendChild(delBtn);
     }
+
+    const pillsRow = buildReactionPills(comment._id, comment.reactionCounts, false);
+    if (window.AURA_CURRENT_USER_ID) {
+      const replyBtn = document.createElement('button');
+      replyBtn.type = 'button';
+      replyBtn.setAttribute('data-reply-btn', comment._id);
+      replyBtn.className = 'ml-auto text-[11px] font-display font-bold text-zinc-400 hover:text-lime transition px-2 py-0.5';
+      replyBtn.textContent = '↩ Reply';
+      pillsRow.appendChild(replyBtn);
+    }
+
+    item.appendChild(topRow);
+    item.appendChild(pillsRow);
+
+    if (window.AURA_CURRENT_USER_ID) {
+      const replyForm = document.createElement('form');
+      replyForm.setAttribute('data-reply-form', comment._id);
+      replyForm.setAttribute('data-post-id', postId);
+      replyForm.className = 'hidden flex items-center gap-2 pt-1';
+      replyForm.innerHTML = `<input type="text" name="content" required maxlength="300" placeholder="Reply to @${comment.author.username}..." class="flex-1 aura-input rounded-full px-3 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-teal-400" /><button type="submit" class="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-[11px]">Send</button>`;
+      item.appendChild(replyForm);
+    }
+
+    const repliesContainer = document.createElement('div');
+    repliesContainer.setAttribute('data-replies-list', comment._id);
+    repliesContainer.className = 'space-y-1.5 pl-3 border-l-2 border-borderline hidden';
+    item.appendChild(repliesContainer);
 
     list.appendChild(item);
     list.scrollTop = list.scrollHeight;
@@ -843,10 +1026,16 @@
       if (card) animateCount(card.querySelector('[data-comments-count]'), payload.commentsCount);
     });
 
+    socket.on('post:commentReacted', (payload) => {
+      updateCommentReactionsDOM(payload.commentId, payload.reactionCounts);
+    });
+
     socket.on('dm:new', async (payload) => {
       const myId = window.AURA_CURRENT_USER_ID;
       if (!myId || payload.senderId === myId) return;
       if (payload.recipientId !== myId) return;
+
+      triggerHaptic([40, 40, 60]);
 
       const activePeerId = dmThread ? dmThread.getAttribute('data-dm-peer') : null;
       if (activePeerId && activePeerId === payload.senderId) {

@@ -8,9 +8,10 @@ const router = express.Router();
 router.post('/posts', requireAuth, upload.single('image'), postController.createPost);
 router.delete('/posts/:id', requireAuth, postController.deletePost);
 
-// Comments
+// Comments & Replies & Comment Reactions
 router.post('/posts/:id/comments', requireAuth, postController.addComment);
 router.delete('/comments/:commentId', requireAuth, postController.deleteComment);
+router.post('/comments/:commentId/react', requireAuth, postController.reactToComment);
 
 // Gen-Z Reactions & Cook Meter
 router.post('/posts/:id/clock', requireAuth, postController.clockPost);

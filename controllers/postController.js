@@ -99,9 +99,18 @@ exports.addComment = async (req, res) => {
       return res.status(400).json({ error: 'Comment cannot be empty.' });
     }
 
+    const parentCommentId = req.body.parentCommentId || null;
+    if (parentCommentId) {
+      const parentExists = await Comment.exists({ _id: parentCommentId, post: post._id });
+      if (!parentExists) {
+        return res.status(404).json({ error: 'Parent comment not found.' });
+      }
+    }
+
     const comment = await Comment.create({
       post: post._id,
       author: req.user._id,
+      parentComment: parentCommentId,
       content: content.slice(0, 300),
     });
 
@@ -112,8 +121,10 @@ exports.addComment = async (req, res) => {
       commentsCount,
       comment: {
         _id: comment._id.toString(),
+        parentComment: parentCommentId ? parentCommentId.toString() : null,
         content: comment.content,
         createdAt: comment.createdAt,
+        reactionCounts: { fire: 0, skull: 0, heart: 0, hundred: 0 },
         author: {
           _id: req.user._id.toString(),
           username: req.user.username,
@@ -143,7 +154,7 @@ exports.deleteComment = async (req, res) => {
     }
 
     const postId = comment.post.toString();
-    await Comment.findByIdAndDelete(comment._id);
+    await Comment.deleteMany({ $or: [{ _id: comment._id }, { parentComment: comment._id }] });
     const commentsCount = await Comment.countDocuments({ post: postId });
 
     const io = req.app.get('io');
@@ -159,6 +170,61 @@ exports.deleteComment = async (req, res) => {
   } catch (err) {
     console.error('Delete comment error:', err);
     return res.status(500).json({ error: 'Failed to delete comment.' });
+  }
+};
+
+exports.reactToComment = async (req, res) => {
+  try {
+    const validEmojis = ['fire', 'skull', 'heart', 'hundred'];
+    const emoji = req.body.emoji;
+    if (!validEmojis.includes(emoji)) {
+      return res.status(400).json({ error: 'Invalid reaction emoji.' });
+    }
+
+    const comment = await Comment.findById(req.params.commentId);
+    if (!comment) return res.status(404).json({ error: 'Comment not found.' });
+
+    if (!comment.reactions) {
+      comment.reactions = { fire: [], skull: [], heart: [], hundred: [] };
+    }
+
+    const uid = req.user._id.toString();
+    const list = comment.reactions[emoji] || [];
+    const idx = list.findIndex((id) => id.toString() === uid);
+    let active = false;
+
+    if (idx === -1) {
+      list.push(req.user._id);
+      active = true;
+    } else {
+      list.splice(idx, 1);
+      active = false;
+    }
+    comment.reactions[emoji] = list;
+    await comment.save();
+
+    const reactionCounts = {
+      fire: comment.reactions.fire.length,
+      skull: comment.reactions.skull.length,
+      heart: comment.reactions.heart.length,
+      hundred: comment.reactions.hundred.length,
+    };
+
+    const payload = {
+      commentId: comment._id.toString(),
+      postId: comment.post.toString(),
+      emoji,
+      active,
+      reactionCounts,
+    };
+
+    const io = req.app.get('io');
+    if (io) io.emit('post:commentReacted', payload);
+
+    return res.json({ success: true, ...payload });
+  } catch (err) {
+    console.error('Comment reaction error:', err);
+    return res.status(500).json({ error: 'Failed to react to comment.' });
   }
 };
 

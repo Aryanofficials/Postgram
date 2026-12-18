@@ -56,7 +56,7 @@ function enrichPostForView(post, currentUser, commentsByPost = {}) {
 
   const isWithinDirtyDeleteWindow = Date.now() - new Date(post.createdAt).getTime() <= 10 * 60 * 1000;
   const isFollowingAuthor = post.author && followingIds.includes(post.author._id.toString());
-  const comments = commentsByPost[post._id.toString()] || [];
+  const commentData = commentsByPost[post._id.toString()] || { total: 0, tree: [] };
 
   return {
     ...post,
@@ -73,11 +73,37 @@ function enrichPostForView(post, currentUser, commentsByPost = {}) {
     mogBattle: mogData,
     isWithinDirtyDeleteWindow,
     isFollowingAuthor,
-    comments,
+    comments: commentData.tree,
+    commentsCount: commentData.total,
   };
 }
 
-async function fetchCommentsMap(postIds) {
+function formatComment(c, currentUserId) {
+  const rx = c.reactions || {};
+  const fire = Array.isArray(rx.fire) ? rx.fire : [];
+  const skull = Array.isArray(rx.skull) ? rx.skull : [];
+  const heart = Array.isArray(rx.heart) ? rx.heart : [];
+  const hundred = Array.isArray(rx.hundred) ? rx.hundred : [];
+
+  return {
+    ...c,
+    reactionCounts: {
+      fire: fire.length,
+      skull: skull.length,
+      heart: heart.length,
+      hundred: hundred.length,
+    },
+    userReactions: {
+      fire: currentUserId ? fire.some((id) => id.toString() === currentUserId) : false,
+      skull: currentUserId ? skull.some((id) => id.toString() === currentUserId) : false,
+      heart: currentUserId ? heart.some((id) => id.toString() === currentUserId) : false,
+      hundred: currentUserId ? hundred.some((id) => id.toString() === currentUserId) : false,
+    },
+    replies: [],
+  };
+}
+
+async function fetchCommentsMap(postIds, currentUserId = null) {
   if (!postIds.length) return {};
   const allComments = await Comment.find({ post: { $in: postIds } })
     .sort({ createdAt: 1 })
@@ -85,10 +111,24 @@ async function fetchCommentsMap(postIds) {
     .lean();
 
   const map = {};
-  for (const c of allComments) {
-    const pid = c.post.toString();
-    if (!map[pid]) map[pid] = [];
-    map[pid].push(c);
+  const byId = {};
+
+  for (const raw of allComments) {
+    const pid = raw.post.toString();
+    if (!map[pid]) map[pid] = { total: 0, tree: [] };
+    map[pid].total += 1;
+    const formatted = formatComment(raw, currentUserId);
+    byId[raw._id.toString()] = formatted;
+  }
+
+  for (const raw of allComments) {
+    const pid = raw.post.toString();
+    const item = byId[raw._id.toString()];
+    if (raw.parentComment && byId[raw.parentComment.toString()]) {
+      byId[raw.parentComment.toString()].replies.push(item);
+    } else {
+      map[pid].tree.push(item);
+    }
   }
   return map;
 }
@@ -114,7 +154,8 @@ exports.getFeed = async (req, res) => {
       })
       .lean();
 
-    const commentsMap = await fetchCommentsMap(posts.map((p) => p._id));
+    const uid = req.user ? req.user._id.toString() : null;
+    const commentsMap = await fetchCommentsMap(posts.map((p) => p._id), uid);
     posts = posts.map((p) => enrichPostForView(p, req.user || null, commentsMap));
 
     if (filter === 'cooked') {
@@ -175,7 +216,8 @@ exports.getProfile = async (req, res) => {
       })
       .lean();
 
-    const commentsMap = await fetchCommentsMap(rawPosts.map((p) => p._id));
+    const uid = req.user ? req.user._id.toString() : null;
+    const commentsMap = await fetchCommentsMap(rawPosts.map((p) => p._id), uid);
     const posts = rawPosts.map((p) => enrichPostForView(p, req.user || null, commentsMap));
 
     const isFollowing = Boolean(
@@ -298,7 +340,8 @@ exports.getPost = async (req, res) => {
       });
     }
 
-    const commentsMap = await fetchCommentsMap([rawPost._id]);
+    const uid = req.user ? req.user._id.toString() : null;
+    const commentsMap = await fetchCommentsMap([rawPost._id], uid);
     const post = enrichPostForView(rawPost, req.user || null, commentsMap);
     const leaderboard = await getLeaderboard(5);
 

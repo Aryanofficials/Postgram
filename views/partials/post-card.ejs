@@ -156,27 +156,117 @@
       title="View & post comments"
     >
       <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
-      <span data-comments-count><%= post.comments ? post.comments.length : 0 %></span>
+      <span data-comments-count><%= typeof post.commentsCount === 'number' ? post.commentsCount : (post.comments ? post.comments.length : 0) %></span>
     </button>
   </div>
 
   <!-- Expandable Comments Section -->
   <div data-comments-section="<%= post._id %>" class="hidden mt-3 pt-3 border-t border-borderline/60 space-y-2.5">
-    <div data-comments-list class="space-y-2 max-h-60 overflow-y-auto pr-1">
+    <div data-comments-list class="space-y-2.5 max-h-80 overflow-y-auto pr-1">
       <% if (post.comments && post.comments.length > 0) { %>
         <% post.comments.forEach((c) => { %>
-          <div data-comment-item="<%= c._id %>" class="flex items-start justify-between gap-2 rounded-2xl aura-input px-3 py-2 text-xs">
-            <div class="min-w-0">
-              <a href="/profile/<%= c.author ? c.author.username : '' %>" class="font-display font-bold text-white hover:text-lime transition mr-1.5">
-                <%= c.author ? (c.author.displayName || c.author.username) : 'User' %>
-              </a>
-              <span class="text-zinc-300 break-words"><%= c.content %></span>
+          <div data-comment-item="<%= c._id %>" class="rounded-2xl aura-input px-3.5 py-2.5 text-xs space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <a href="/profile/<%= c.author ? c.author.username : '' %>" class="font-display font-bold text-white hover:text-lime transition mr-1.5">
+                  <%= c.author ? (c.author.displayName || c.author.username) : 'User' %>
+                </a>
+                <span class="text-zinc-300 break-words"><%= c.content %></span>
+              </div>
+              <% if (currentUser && c.author && currentUser._id.toString() === c.author._id.toString()) { %>
+                <button type="button" data-delete-comment="<%= c._id %>" class="text-zinc-400 hover:text-crimson shrink-0" title="Delete comment">
+                  ✕
+                </button>
+              <% } %>
             </div>
-            <% if (currentUser && c.author && currentUser._id.toString() === c.author._id.toString()) { %>
-              <button type="button" data-delete-comment="<%= c._id %>" class="text-zinc-400 hover:text-crimson shrink-0" title="Delete comment">
-                ✕
-              </button>
+
+            <!-- Feelings / Reactions + Reply Button -->
+            <div class="flex flex-wrap items-center gap-1.5">
+              <% const rxMeta = [
+                { key: 'fire', icon: '🔥' },
+                { key: 'skull', icon: '💀' },
+                { key: 'heart', icon: '❤️' },
+                { key: 'hundred', icon: '💯' }
+              ]; %>
+              <% rxMeta.forEach((rx) => { %>
+                <% const count = c.reactionCounts ? c.reactionCounts[rx.key] : 0; %>
+                <% const isActive = c.userReactions && c.userReactions[rx.key]; %>
+                <button
+                  type="button"
+                  data-comment-react="<%= c._id %>"
+                  data-emoji="<%= rx.key %>"
+                  class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[11px] font-semibold transition <%= isActive ? 'bg-lime/15 border-lime text-lime' : 'border-borderline text-zinc-400 hover:border-lime/50' %>"
+                >
+                  <span><%= rx.icon %></span>
+                  <span data-react-count><%= count %></span>
+                </button>
+              <% }) %>
+
+              <% if (currentUser) { %>
+                <button
+                  type="button"
+                  data-reply-btn="<%= c._id %>"
+                  class="ml-auto text-[11px] font-display font-bold text-zinc-400 hover:text-lime transition px-2 py-0.5"
+                >
+                  ↩ Reply
+                </button>
+              <% } %>
+            </div>
+
+            <!-- Inline Reply Form (hidden until Reply clicked) -->
+            <% if (currentUser) { %>
+              <form data-reply-form="<%= c._id %>" data-post-id="<%= post._id %>" class="hidden flex items-center gap-2 pt-1">
+                <input
+                  type="text"
+                  name="content"
+                  required
+                  maxlength="300"
+                  placeholder="Reply to @<%= c.author ? c.author.username : 'user' %>..."
+                  class="flex-1 aura-input rounded-full px-3 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-teal-400"
+                />
+                <button type="submit" class="px-3 py-1.5 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-[11px]">
+                  Send
+                </button>
+              </form>
             <% } %>
+
+            <!-- Nested Replies -->
+            <div data-replies-list="<%= c._id %>" class="space-y-1.5 pl-3 border-l-2 border-borderline <%= (c.replies && c.replies.length > 0) ? '' : 'hidden' %>">
+              <% if (c.replies && c.replies.length > 0) { %>
+                <% c.replies.forEach((r) => { %>
+                  <div data-comment-item="<%= r._id %>" class="rounded-xl bg-obsidian/50 px-2.5 py-2 text-[11px] space-y-1.5">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <a href="/profile/<%= r.author ? r.author.username : '' %>" class="font-display font-bold text-white hover:text-lime transition mr-1">
+                          <%= r.author ? (r.author.displayName || r.author.username) : 'User' %>
+                        </a>
+                        <span class="text-zinc-300 break-words"><%= r.content %></span>
+                      </div>
+                      <% if (currentUser && r.author && currentUser._id.toString() === r.author._id.toString()) { %>
+                        <button type="button" data-delete-comment="<%= r._id %>" class="text-zinc-400 hover:text-crimson shrink-0" title="Delete reply">
+                          ✕
+                        </button>
+                      <% } %>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-1">
+                      <% rxMeta.forEach((rx) => { %>
+                        <% const rCount = r.reactionCounts ? r.reactionCounts[rx.key] : 0; %>
+                        <% const rActive = r.userReactions && r.userReactions[rx.key]; %>
+                        <button
+                          type="button"
+                          data-comment-react="<%= r._id %>"
+                          data-emoji="<%= rx.key %>"
+                          class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-semibold transition <%= rActive ? 'bg-lime/15 border-lime text-lime' : 'border-borderline text-zinc-400 hover:border-lime/50' %>"
+                        >
+                          <span><%= rx.icon %></span>
+                          <span data-react-count><%= rCount %></span>
+                        </button>
+                      <% }) %>
+                    </div>
+                  </div>
+                <% }) %>
+              <% } %>
+            </div>
           </div>
         <% }) %>
       <% } else { %>
