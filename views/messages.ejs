@@ -26,8 +26,13 @@
                   <%= (peer.displayName || peer.username).slice(0, 2).toUpperCase() %>
                 <% } %>
               </div>
-              <div class="min-w-0">
-                <div class="font-display font-bold text-xs text-white truncate"><%= peer.displayName || peer.username %></div>
+              <div class="min-w-0 flex-1">
+                <div class="font-display font-bold text-xs text-white truncate flex items-center gap-1.5">
+                  <span class="truncate"><%= peer.displayName || peer.username %></span>
+                  <% if (peer.hasUnread) { %>
+                    <span class="w-2 h-2 rounded-full bg-rose-500 shrink-0" title="Unread messages"></span>
+                  <% } %>
+                </div>
                 <div class="text-[10px] text-zinc-400 truncate">@<%= peer.username %></div>
               </div>
             </a>

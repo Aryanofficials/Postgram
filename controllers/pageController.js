@@ -1,18 +1,17 @@
-const express = require('express');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const Message = require('../models/Message');
+const Comment = require('../models/Comment');
 const AuraTransaction = require('../models/AuraTransaction');
-const { requireAuth } = require('../middleware/auth');
 const { getLeaderboard } = require('../utils/aura');
 
-const router = express.Router();
-
-function enrichPostForView(post, currentUser) {
+function enrichPostForView(post, currentUser, commentsByPost = {}) {
   const uid = currentUser ? currentUser._id.toString() : null;
-  const followingIds = currentUser && Array.isArray(currentUser.following)
-    ? currentUser.following.map((id) => id.toString())
-    : [];
+  const followingIds =
+    currentUser && Array.isArray(currentUser.following)
+      ? currentUser.following.map((id) => id.toString())
+      : [];
+
   const totalCookVotes = post.letEmCookCount + post.broIsCookedCount;
   const cookPct = totalCookVotes > 0 ? Math.round((post.letEmCookCount / totalCookVotes) * 100) : 50;
   const cookedPct = totalCookVotes > 0 ? 100 - cookPct : 50;
@@ -57,6 +56,7 @@ function enrichPostForView(post, currentUser) {
 
   const isWithinDirtyDeleteWindow = Date.now() - new Date(post.createdAt).getTime() <= 10 * 60 * 1000;
   const isFollowingAuthor = post.author && followingIds.includes(post.author._id.toString());
+  const comments = commentsByPost[post._id.toString()] || [];
 
   return {
     ...post,
@@ -73,10 +73,27 @@ function enrichPostForView(post, currentUser) {
     mogBattle: mogData,
     isWithinDirtyDeleteWindow,
     isFollowingAuthor,
+    comments,
   };
 }
 
-router.get('/', async (req, res) => {
+async function fetchCommentsMap(postIds) {
+  if (!postIds.length) return {};
+  const allComments = await Comment.find({ post: { $in: postIds } })
+    .sort({ createdAt: 1 })
+    .populate('author', 'username displayName avatar')
+    .lean();
+
+  const map = {};
+  for (const c of allComments) {
+    const pid = c.post.toString();
+    if (!map[pid]) map[pid] = [];
+    map[pid].push(c);
+  }
+  return map;
+}
+
+exports.getFeed = async (req, res) => {
   try {
     const filter = req.query.filter || 'all';
     const query = {};
@@ -97,7 +114,8 @@ router.get('/', async (req, res) => {
       })
       .lean();
 
-    posts = posts.map((p) => enrichPostForView(p, req.user || null));
+    const commentsMap = await fetchCommentsMap(posts.map((p) => p._id));
+    posts = posts.map((p) => enrichPostForView(p, req.user || null, commentsMap));
 
     if (filter === 'cooked') {
       posts = posts.filter((p) => p.isAbsolutelyCooked || p.broIsCookedCount > p.letEmCookCount);
@@ -116,9 +134,9 @@ router.get('/', async (req, res) => {
     console.error('Feed render error:', err);
     res.status(500).send('Failed to load AURA feed.');
   }
-});
+};
 
-router.get('/leaderboard', async (_req, res) => {
+exports.getLeaderboard = async (_req, res) => {
   try {
     const leaderboard = await getLeaderboard(25);
     res.render('leaderboard', {
@@ -130,9 +148,9 @@ router.get('/leaderboard', async (_req, res) => {
     console.error('Leaderboard error:', err);
     res.status(500).send('Failed to load leaderboard.');
   }
-});
+};
 
-router.get('/profile/:username', async (req, res) => {
+exports.getProfile = async (req, res) => {
   try {
     const cleanUsername = req.params.username.toLowerCase().replace(/^@/, '');
     const profileUser = await User.findOne({ username: cleanUsername }).select('-passwordHash').lean();
@@ -157,11 +175,13 @@ router.get('/profile/:username', async (req, res) => {
       })
       .lean();
 
-    const posts = rawPosts.map((p) => enrichPostForView(p, req.user || null));
+    const commentsMap = await fetchCommentsMap(rawPosts.map((p) => p._id));
+    const posts = rawPosts.map((p) => enrichPostForView(p, req.user || null, commentsMap));
+
     const isFollowing = Boolean(
       req.user &&
-      Array.isArray(req.user.following) &&
-      req.user.following.some((id) => id.toString() === profileUser._id.toString())
+        Array.isArray(req.user.following) &&
+        req.user.following.some((id) => id.toString() === profileUser._id.toString())
     );
     const followersCount = Array.isArray(profileUser.followers) ? profileUser.followers.length : 0;
     const followingCount = Array.isArray(profileUser.following) ? profileUser.following.length : 0;
@@ -188,10 +208,9 @@ router.get('/profile/:username', async (req, res) => {
     console.error('Profile error:', err);
     res.status(500).send('Failed to load profile.');
   }
-});
+};
 
-// Direct Messages page
-router.get('/messages/:username?', requireAuth, async (req, res) => {
+exports.getMessages = async (req, res) => {
   try {
     const allUsers = await User.find({
       _id: { $ne: req.user._id },
@@ -212,6 +231,12 @@ router.get('/messages/:username?', requireAuth, async (req, res) => {
 
     let chatMessages = [];
     if (activePeer) {
+      // Mark messages from activePeer to currentUser as read
+      await Message.updateMany(
+        { sender: activePeer._id, recipient: req.user._id, read: false },
+        { $set: { read: true } }
+      );
+
       chatMessages = await Message.find({
         $or: [
           { sender: req.user._id, recipient: activePeer._id },
@@ -223,11 +248,24 @@ router.get('/messages/:username?', requireAuth, async (req, res) => {
         .lean();
     }
 
+    // Recompute unread senders after marking activePeer as read
+    const unreadSenders = await Message.distinct('sender', {
+      recipient: req.user._id,
+      read: false,
+    });
+    const unreadSenderSet = new Set(unreadSenders.map((id) => id.toString()));
+    res.locals.unreadSendersCount = unreadSenderSet.size;
+
+    const peersWithUnread = allUsers.map((u) => ({
+      ...u,
+      hasUnread: unreadSenderSet.has(u._id.toString()),
+    }));
+
     const leaderboard = await getLeaderboard(5);
 
     res.render('messages', {
       title: 'Messages — AURA',
-      peers: allUsers,
+      peers: peersWithUnread,
       activePeer,
       chatMessages,
       leaderboard,
@@ -237,6 +275,4 @@ router.get('/messages/:username?', requireAuth, async (req, res) => {
     console.error('Messages page error:', err);
     res.status(500).send('Failed to load messages.');
   }
-});
-
-module.exports = router;
+};

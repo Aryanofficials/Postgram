@@ -5,9 +5,13 @@
         <i data-lucide="home" class="w-4 h-4"></i>
         <span>Home</span>
       </a>
-      <a href="/messages" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'messages') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
+      <a href="/messages" class="relative flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeNav !== 'undefined' && activeNav === 'messages') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
         <i data-lucide="message-circle" class="w-4 h-4"></i>
         <span>Chat</span>
+        <span
+          data-unread-dm-badge
+          class="<%= (typeof unreadSendersCount !== 'undefined' && unreadSendersCount > 0) ? 'flex' : 'hidden' %> absolute top-0.5 right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-display font-bold items-center justify-center"
+        ><%= typeof unreadSendersCount !== 'undefined' ? unreadSendersCount : 0 %></span>
       </a>
       <a href="/?filter=mog" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold transition <%= (typeof activeFilter !== 'undefined' && activeFilter === 'mog') ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm' : 'text-zinc-500' %>">
         <i data-lucide="swords" class="w-4 h-4"></i>
@@ -24,7 +28,7 @@
         </a>
       <% } else { %>
         <a href="/login" class="flex flex-col items-center gap-0.5 px-3.5 py-1.5 rounded-full text-[10px] font-semibold text-zinc-500">
-          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <i data-lucide="key-round" class="w-4 h-4"></i>
           <span>Login</span>
         </a>
       <% } %>

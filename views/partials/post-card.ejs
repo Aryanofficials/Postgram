@@ -145,6 +145,58 @@
       <span>Slaps</span>
       <span class="px-1.5 py-0.5 rounded bg-card/80 text-lime" data-slaps-count><%= post.slapsCount %></span>
     </button>
+
+    <!-- Comments Toggle -->
+    <button
+      type="button"
+      data-toggle-comments="<%= post._id %>"
+      class="ml-auto flex items-center gap-1.5 px-3 py-1.5 rounded-xl border bg-obsidian border-borderline text-xs font-display font-bold text-zinc-300 hover:border-lime/60 transition"
+      title="View & post comments"
+    >
+      <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+      <span data-comments-count><%= post.comments ? post.comments.length : 0 %></span>
+    </button>
+  </div>
+
+  <!-- Expandable Comments Section -->
+  <div data-comments-section="<%= post._id %>" class="hidden mt-3 pt-3 border-t border-borderline/60 space-y-2.5">
+    <div data-comments-list class="space-y-2 max-h-60 overflow-y-auto pr-1">
+      <% if (post.comments && post.comments.length > 0) { %>
+        <% post.comments.forEach((c) => { %>
+          <div data-comment-item="<%= c._id %>" class="flex items-start justify-between gap-2 rounded-2xl aura-input px-3 py-2 text-xs">
+            <div class="min-w-0">
+              <a href="/profile/<%= c.author ? c.author.username : '' %>" class="font-display font-bold text-white hover:text-lime transition mr-1.5">
+                <%= c.author ? (c.author.displayName || c.author.username) : 'User' %>
+              </a>
+              <span class="text-zinc-300 break-words"><%= c.content %></span>
+            </div>
+            <% if (currentUser && c.author && currentUser._id.toString() === c.author._id.toString()) { %>
+              <button type="button" data-delete-comment="<%= c._id %>" class="text-zinc-400 hover:text-crimson shrink-0" title="Delete comment">
+                ✕
+              </button>
+            <% } %>
+          </div>
+        <% }) %>
+      <% } else { %>
+        <div data-no-comments class="text-[11px] text-zinc-400">No comments yet. Drop the first reply.</div>
+      <% } %>
+    </div>
+
+    <% if (currentUser) { %>
+      <form data-comment-form="<%= post._id %>" class="flex items-center gap-2">
+        <input
+          type="text"
+          name="content"
+          required
+          maxlength="300"
+          placeholder="Add a comment..."
+          class="flex-1 aura-input rounded-full px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-teal-400"
+        />
+        <button type="submit" class="px-4 py-2 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-xs hover:opacity-90 transition">
+          Reply
+        </button>
+      </form>
+    <% } %>
   </div>
 
   <!-- Dual-Mode "Cooked" Tug-of-War Meter -->

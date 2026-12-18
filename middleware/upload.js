@@ -21,7 +21,7 @@ if (hasCloudinaryConfig) {
   storage = new CloudinaryStorage({
     cloudinary,
     params: {
-      folder: 'aura-social',
+      folder: 'Postgram',
       allowed_formats: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
       transformation: [{ width: 1200, crop: 'limit', quality: 'auto' }],
     },

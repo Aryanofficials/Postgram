@@ -1,9 +1,6 @@
-const express = require('express');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const { COOKIE_NAME, signToken } = require('../middleware/auth');
-
-const router = express.Router();
 
 function setAuthCookie(res, userId) {
   const token = signToken(userId);
@@ -14,22 +11,22 @@ function setAuthCookie(res, userId) {
   });
 }
 
-router.get('/login', (req, res) => {
-  if (req.user) return res.redirect('/');
+exports.getLogin = (req, res) => {
+  if (req.user && req.query.switch !== '1') return res.redirect('/');
   res.render('login', { title: 'Sign In — AURA', error: null });
-});
+};
 
-router.get('/register', (req, res) => {
-  if (req.user) return res.redirect('/');
-  res.render('register', { title: 'Join AURA', error: null });
-});
+exports.getRegister = (_req, res) => {
+  // Always allow opening /register so logged-in users can also add/create a new account
+  res.render('register', { title: 'Create Account — AURA', error: null });
+};
 
-router.post('/auth/register', async (req, res) => {
+exports.postRegister = async (req, res) => {
   try {
     const { username, displayName, password, bio } = req.body;
     if (!username || !displayName || !password) {
       return res.status(400).render('register', {
-        title: 'Join AURA',
+        title: 'Create Account — AURA',
         error: 'Username, display name, and password are required.',
       });
     }
@@ -37,7 +34,7 @@ router.post('/auth/register', async (req, res) => {
     const cleanUsername = username.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
     if (cleanUsername.length < 2) {
       return res.status(400).render('register', {
-        title: 'Join AURA',
+        title: 'Create Account — AURA',
         error: 'Username must be at least 2 alphanumeric characters.',
       });
     }
@@ -45,7 +42,7 @@ router.post('/auth/register', async (req, res) => {
     const existing = await User.findOne({ username: cleanUsername });
     if (existing) {
       return res.status(400).render('register', {
-        title: 'Join AURA',
+        title: 'Create Account — AURA',
         error: 'That @handle is already taken. Try another.',
       });
     }
@@ -64,13 +61,13 @@ router.post('/auth/register', async (req, res) => {
   } catch (err) {
     console.error('Register error:', err);
     return res.status(500).render('register', {
-      title: 'Join AURA',
+      title: 'Create Account — AURA',
       error: 'Something went wrong creating your account.',
     });
   }
-});
+};
 
-router.post('/auth/login', async (req, res) => {
+exports.postLogin = async (req, res) => {
   try {
     const { username, password } = req.body;
     if (!username || !password) {
@@ -106,9 +103,9 @@ router.post('/auth/login', async (req, res) => {
       error: 'Login failed. Try again.',
     });
   }
-});
+};
 
-router.post('/auth/demo', async (_req, res) => {
+exports.postDemoLogin = async (_req, res) => {
   try {
     let demoUser = await User.findOne({ isDemo: true });
     if (!demoUser) {
@@ -132,11 +129,9 @@ router.post('/auth/demo', async (_req, res) => {
     console.error('Demo login error:', err);
     return res.redirect('/login');
   }
-});
+};
 
-router.post('/auth/logout', (_req, res) => {
+exports.postLogout = (_req, res) => {
   res.clearCookie(COOKIE_NAME);
   return res.redirect('/login');
-});
-
-module.exports = router;
+};

@@ -71,14 +71,29 @@
       </button>
 
       <% if (currentUser) { %>
-        <a href="/messages" class="w-9 h-9 rounded-full aura-pill-btn flex items-center justify-center transition" aria-label="Messages">
+        <a href="/messages" class="relative w-9 h-9 rounded-full aura-pill-btn flex items-center justify-center transition" aria-label="Messages">
           <i data-lucide="message-circle" class="w-4 h-4"></i>
+          <span
+            data-unread-dm-badge
+            class="<%= (typeof unreadSendersCount !== 'undefined' && unreadSendersCount > 0) ? 'flex' : 'hidden' %> absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-display font-bold items-center justify-center shadow-sm"
+          ><%= typeof unreadSendersCount !== 'undefined' ? unreadSendersCount : 0 %></span>
         </a>
-        <a href="/profile/<%= currentUser.username %>" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full aura-pill-btn text-xs font-display font-bold">
+        <a href="/register" title="Add New Account" aria-label="Add New Account" class="w-9 h-9 rounded-full aura-pill-btn flex items-center justify-center transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+        </a>
+        <a href="/profile/<%= currentUser.username %>" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full aura-pill-btn text-xs font-display font-bold">
           <span class="text-lime" data-current-user-aura="<%= currentUser._id %>"><%= currentUser.auraPoints %></span>
-          <span class="opacity-70">AURA</span>
+          <span class="opacity-70 hidden sm:inline">AURA</span>
         </a>
+        <form action="/auth/logout" method="POST" class="inline">
+          <button type="submit" title="Log Out" aria-label="Log Out" class="w-9 h-9 rounded-full aura-pill-btn flex items-center justify-center text-rose-500 hover:bg-rose-500/10 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </form>
       <% } else { %>
+        <a href="/login" title="Sign In" aria-label="Sign In" class="w-9 h-9 rounded-full aura-pill-btn flex items-center justify-center transition">
+          <i data-lucide="key-round" class="w-4 h-4"></i>
+        </a>
         <form action="/auth/demo" method="POST">
           <button type="submit" class="px-3.5 py-1.5 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-xs">
             Demo ⚡

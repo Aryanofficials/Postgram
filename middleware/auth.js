@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Message = require('../models/Message');
 
 const COOKIE_NAME = 'aura_token';
 
@@ -10,6 +11,7 @@ function signToken(userId) {
 
 async function attachUser(req, res, next) {
   res.locals.currentUser = null;
+  res.locals.unreadSendersCount = 0;
   const token = req.cookies && req.cookies[COOKIE_NAME];
   if (!token) return next();
 
@@ -20,9 +22,13 @@ async function attachUser(req, res, next) {
     if (user) {
       req.user = user;
       res.locals.currentUser = user;
+      const unreadSenders = await Message.distinct('sender', {
+        recipient: user._id,
+        read: false,
+      });
+      res.locals.unreadSendersCount = unreadSenders.length;
     }
   } catch (err) {
-    // Invalid or expired token — clear silently
     res.clearCookie(COOKIE_NAME);
   }
   next();

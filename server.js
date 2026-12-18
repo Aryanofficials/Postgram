@@ -10,9 +10,7 @@ const connectDB = require('./config/db');
 const seedDatabaseIfEmpty = require('./utils/seed');
 const { attachUser } = require('./middleware/auth');
 
-const authRoutes = require('./routes/auth');
-const pageRoutes = require('./routes/pages');
-const apiRoutes = require('./routes/api');
+const routes = require('./routes');
 
 const app = express();
 const server = http.createServer(app);
@@ -28,9 +26,7 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(attachUser);
 
-app.use('/', authRoutes);
-app.use('/', pageRoutes);
-app.use('/api', apiRoutes);
+app.use('/', routes);
 
 // 404 fallback
 app.use((req, res) => {

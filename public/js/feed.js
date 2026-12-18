@@ -575,8 +575,112 @@
         localStorage.setItem('aura-theme', isDark ? 'dark' : 'light');
       } catch (err) {}
       showToast(isDark ? '🌙 Dark mode enabled' : '☀️ Light mode enabled', 'lime');
+      return;
+    }
+
+    // Toggle Comments Drawer
+    const toggleCommentsBtn = e.target.closest('[data-toggle-comments]');
+    if (toggleCommentsBtn) {
+      const postId = toggleCommentsBtn.getAttribute('data-toggle-comments');
+      const section = document.querySelector(`[data-comments-section="${postId}"]`);
+      if (section) section.classList.toggle('hidden');
+      return;
+    }
+
+    // Delete Own Comment
+    const deleteCommentBtn = e.target.closest('[data-delete-comment]');
+    if (deleteCommentBtn) {
+      const commentId = deleteCommentBtn.getAttribute('data-delete-comment');
+      const data = await apiRequest(`/api/comments/${commentId}`, { method: 'DELETE' });
+      if (!data) return;
+
+      const item = document.querySelector(`[data-comment-item="${commentId}"]`);
+      if (item) item.remove();
+      const card = document.querySelector(`[data-post-card="${data.postId}"]`);
+      if (card) animateCount(card.querySelector('[data-comments-count]'), data.commentsCount);
+      showToast('Comment deleted', 'lime');
     }
   });
+
+  // --- Submit Comment Form ---
+  document.addEventListener('submit', async (e) => {
+    const commentForm = e.target.closest('[data-comment-form]');
+    if (!commentForm) return;
+    e.preventDefault();
+
+    const postId = commentForm.getAttribute('data-comment-form');
+    const input = commentForm.querySelector('input[name="content"]');
+    const content = input ? input.value.trim() : '';
+    if (!content) return;
+
+    input.value = '';
+    const data = await apiRequest(`/api/posts/${postId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ content }),
+    });
+    if (!data) return;
+
+    appendCommentDOM(postId, data.comment, data.commentsCount);
+    showToast('💬 Comment posted!', 'lime');
+  });
+
+  function appendCommentDOM(postId, comment, commentsCount) {
+    const card = document.querySelector(`[data-post-card="${postId}"]`);
+    if (!card) return;
+    animateCount(card.querySelector('[data-comments-count]'), commentsCount);
+
+    const list = card.querySelector('[data-comments-list]');
+    if (!list) return;
+    if (list.querySelector(`[data-comment-item="${comment._id}"]`)) return;
+
+    const noComments = list.querySelector('[data-no-comments]');
+    if (noComments) noComments.remove();
+
+    const item = document.createElement('div');
+    item.setAttribute('data-comment-item', comment._id);
+    item.className = 'flex items-start justify-between gap-2 rounded-2xl aura-input px-3 py-2 text-xs';
+
+    const left = document.createElement('div');
+    left.className = 'min-w-0';
+    const authorLink = document.createElement('a');
+    authorLink.href = `/profile/${comment.author.username}`;
+    authorLink.className = 'font-display font-bold text-white hover:text-lime transition mr-1.5';
+    authorLink.textContent = comment.author.displayName || comment.author.username;
+
+    const textSpan = document.createElement('span');
+    textSpan.className = 'text-zinc-300 break-words';
+    textSpan.textContent = comment.content;
+
+    left.appendChild(authorLink);
+    left.appendChild(textSpan);
+    item.appendChild(left);
+
+    if (window.AURA_CURRENT_USER_ID && comment.author._id === window.AURA_CURRENT_USER_ID) {
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.setAttribute('data-delete-comment', comment._id);
+      delBtn.className = 'text-zinc-400 hover:text-crimson shrink-0';
+      delBtn.title = 'Delete comment';
+      delBtn.textContent = '✕';
+      item.appendChild(delBtn);
+    }
+
+    list.appendChild(item);
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function updateUnreadDmBadges(count) {
+    document.querySelectorAll('[data-unread-dm-badge]').forEach((badge) => {
+      badge.textContent = count;
+      if (count > 0) {
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+      } else {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+      }
+    });
+  }
 
   // --- Mog Modal Form Handlers ---
   const mogModal = document.getElementById('mog-modal');
@@ -728,7 +832,18 @@
   }
 
   if (socket) {
-    socket.on('dm:new', (payload) => {
+    socket.on('post:commented', (payload) => {
+      appendCommentDOM(payload.postId, payload.comment, payload.commentsCount);
+    });
+
+    socket.on('post:commentDeleted', (payload) => {
+      const item = document.querySelector(`[data-comment-item="${payload.commentId}"]`);
+      if (item) item.remove();
+      const card = document.querySelector(`[data-post-card="${payload.postId}"]`);
+      if (card) animateCount(card.querySelector('[data-comments-count]'), payload.commentsCount);
+    });
+
+    socket.on('dm:new', async (payload) => {
       const myId = window.AURA_CURRENT_USER_ID;
       if (!myId || payload.senderId === myId) return;
       if (payload.recipientId !== myId) return;
@@ -736,7 +851,14 @@
       const activePeerId = dmThread ? dmThread.getAttribute('data-dm-peer') : null;
       if (activePeerId && activePeerId === payload.senderId) {
         appendDmBubble(payload, false);
+        const readRes = await apiRequest(`/api/messages/${payload.senderId}/read`, { method: 'POST' });
+        if (readRes && typeof readRes.unreadSendersCount === 'number') {
+          updateUnreadDmBadges(readRes.unreadSendersCount);
+        }
       } else {
+        if (typeof payload.recipientUnreadSendersCount === 'number') {
+          updateUnreadDmBadges(payload.recipientUnreadSendersCount);
+        }
         showToast(`💬 New message from ${payload.senderName}`, 'lime');
       }
     });

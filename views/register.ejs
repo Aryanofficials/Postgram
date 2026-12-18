@@ -10,6 +10,13 @@
       <p class="text-xs text-zinc-400">Start with <span class="text-lime font-bold">100 Aura</span> as a Side Character.</p>
     </div>
 
+    <% if (currentUser) { %>
+      <div class="rounded-2xl bg-lime/10 border border-lime/30 px-3.5 py-2.5 text-xs text-zinc-300">
+        Signed in as <strong class="text-white">@<%= currentUser.username %></strong>. Creating a new account will switch you to it.
+        <a href="/" class="text-lime font-semibold underline ml-1">Back to Feed</a>
+      </div>
+    <% } %>
+
     <% if (error) { %>
       <div class="rounded-xl bg-crimson/15 border border-crimson/50 px-3.5 py-2.5 text-xs text-crimson font-semibold">
         <%= error %>

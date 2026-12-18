@@ -1,16 +1,11 @@
-const express = require('express');
 const Post = require('../models/Post');
 const User = require('../models/User');
 const MogBattle = require('../models/MogBattle');
-const Message = require('../models/Message');
-const { requireAuth } = require('../middleware/auth');
-const { upload, getUploadedFileUrl } = require('../middleware/upload');
+const Comment = require('../models/Comment');
+const { getUploadedFileUrl } = require('../middleware/upload');
 const { adjustUserAura } = require('../utils/aura');
 
-const router = express.Router();
-
-// Create a new post
-router.post('/posts', requireAuth, upload.single('image'), async (req, res) => {
+exports.createPost = async (req, res) => {
   try {
     const { content, category, openToMog } = req.body;
     if (!content || !content.trim()) {
@@ -39,10 +34,9 @@ router.post('/posts', requireAuth, upload.single('image'), async (req, res) => {
     console.error('Create post error:', err);
     return res.status(500).json({ error: 'Failed to create post.' });
   }
-});
+};
 
-// Delete own post (with Dirty Delete Penalty if within 10 minutes)
-router.delete('/posts/:id', requireAuth, async (req, res) => {
+exports.deletePost = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
@@ -58,6 +52,7 @@ router.delete('/posts/:id', requireAuth, async (req, res) => {
     if (post.mogBattle) {
       await MogBattle.findByIdAndDelete(post.mogBattle);
     }
+    await Comment.deleteMany({ post: post._id });
     await Post.findByIdAndDelete(post._id);
 
     let updatedUser = null;
@@ -92,10 +87,82 @@ router.delete('/posts/:id', requireAuth, async (req, res) => {
     console.error('Delete post error:', err);
     return res.status(500).json({ error: 'Failed to delete post.' });
   }
-});
+};
 
-// Clock It 🤌 (tap = +2 Aura, deep hold = +5 Aura)
-router.post('/posts/:id/clock', requireAuth, async (req, res) => {
+exports.addComment = async (req, res) => {
+  try {
+    const post = await Post.findById(req.params.id);
+    if (!post) return res.status(404).json({ error: 'Post not found.' });
+
+    const content = (req.body.content || '').trim();
+    if (!content) {
+      return res.status(400).json({ error: 'Comment cannot be empty.' });
+    }
+
+    const comment = await Comment.create({
+      post: post._id,
+      author: req.user._id,
+      content: content.slice(0, 300),
+    });
+
+    const commentsCount = await Comment.countDocuments({ post: post._id });
+
+    const payload = {
+      postId: post._id.toString(),
+      commentsCount,
+      comment: {
+        _id: comment._id.toString(),
+        content: comment.content,
+        createdAt: comment.createdAt,
+        author: {
+          _id: req.user._id.toString(),
+          username: req.user.username,
+          displayName: req.user.displayName || req.user.username,
+          avatar: req.user.avatar || '',
+        },
+      },
+    };
+
+    const io = req.app.get('io');
+    if (io) io.emit('post:commented', payload);
+
+    return res.status(201).json({ success: true, ...payload });
+  } catch (err) {
+    console.error('Add comment error:', err);
+    return res.status(500).json({ error: 'Failed to post comment.' });
+  }
+};
+
+exports.deleteComment = async (req, res) => {
+  try {
+    const comment = await Comment.findById(req.params.commentId);
+    if (!comment) return res.status(404).json({ error: 'Comment not found.' });
+
+    if (comment.author.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ error: 'You can only delete your own comments.' });
+    }
+
+    const postId = comment.post.toString();
+    await Comment.findByIdAndDelete(comment._id);
+    const commentsCount = await Comment.countDocuments({ post: postId });
+
+    const io = req.app.get('io');
+    if (io) {
+      io.emit('post:commentDeleted', {
+        postId,
+        commentId: comment._id.toString(),
+        commentsCount,
+      });
+    }
+
+    return res.json({ success: true, postId, commentId: comment._id.toString(), commentsCount });
+  } catch (err) {
+    console.error('Delete comment error:', err);
+    return res.status(500).json({ error: 'Failed to delete comment.' });
+  }
+};
+
+exports.clockPost = async (req, res) => {
   try {
     const mode = req.body.mode === 'deep' ? 'deep' : 'tap';
     const post = await Post.findById(req.params.id);
@@ -107,7 +174,6 @@ router.post('/posts/:id/clock', requireAuth, async (req, res) => {
     let userClockMode = mode;
 
     if (existingIdx === -1) {
-      // Fresh Clock It
       post.clockedBy.push({ user: req.user._id, mode });
       post.clockedCount += 1;
       if (mode === 'deep') {
@@ -119,12 +185,10 @@ router.post('/posts/:id/clock', requireAuth, async (req, res) => {
     } else {
       const prevMode = post.clockedBy[existingIdx].mode;
       if (prevMode === 'tap' && mode === 'deep') {
-        // Upgrade tap -> deep (+3 net)
         post.clockedBy[existingIdx].mode = 'deep';
         post.deepClockedCount += 1;
         deltaAura = 3;
       } else {
-        // Toggle off
         post.clockedBy.splice(existingIdx, 1);
         post.clockedCount = Math.max(0, post.clockedCount - 1);
         if (prevMode === 'deep') {
@@ -163,10 +227,9 @@ router.post('/posts/:id/clock', requireAuth, async (req, res) => {
     console.error('Clock It error:', err);
     return res.status(500).json({ error: 'Clock It failed.' });
   }
-});
+};
 
-// Spitting Bars 🎤 (+4 Aura, 25+ = Certified Bars)
-router.post('/posts/:id/bars', requireAuth, async (req, res) => {
+exports.toggleBars = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
@@ -219,10 +282,9 @@ router.post('/posts/:id/bars', requireAuth, async (req, res) => {
     console.error('Bars error:', err);
     return res.status(500).json({ error: 'Spitting Bars failed.' });
   }
-});
+};
 
-// Bussin' / Slaps 🎧 (+3 Aura, 30+ = Certified Slaps)
-router.post('/posts/:id/slaps', requireAuth, async (req, res) => {
+exports.toggleSlaps = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
@@ -275,10 +337,9 @@ router.post('/posts/:id/slaps', requireAuth, async (req, res) => {
     console.error('Slaps error:', err);
     return res.status(500).json({ error: 'Slaps failed.' });
   }
-});
+};
 
-// Dual-Mode "Cooked" Tug-of-War (Let 'Em Cook +5 Aura vs Bro is Cooked -5 Aura)
-router.post('/posts/:id/cook', requireAuth, async (req, res) => {
+exports.voteCook = async (req, res) => {
   try {
     const side = req.body.side === 'cooked' ? 'cooked' : 'cook';
     const post = await Post.findById(req.params.id);
@@ -301,7 +362,6 @@ router.post('/posts/:id/cook', requireAuth, async (req, res) => {
     } else {
       const prevSide = post.cookVotes[idx].side;
       if (prevSide === side) {
-        // Toggle off
         post.cookVotes.splice(idx, 1);
         if (side === 'cook') {
           post.letEmCookCount = Math.max(0, post.letEmCookCount - 1);
@@ -312,7 +372,6 @@ router.post('/posts/:id/cook', requireAuth, async (req, res) => {
         }
         userCookSide = null;
       } else {
-        // Switch side
         post.cookVotes[idx].side = side;
         if (side === 'cook') {
           post.broIsCookedCount = Math.max(0, post.broIsCookedCount - 1);
@@ -361,10 +420,9 @@ router.post('/posts/:id/cook', requireAuth, async (req, res) => {
     console.error('Cook meter error:', err);
     return res.status(500).json({ error: 'Cook meter vote failed.' });
   }
-});
+};
 
-// Mog This Post 🗿 (create a head-to-head Mog Battle)
-router.post('/posts/:id/mog', requireAuth, upload.single('challengerImage'), async (req, res) => {
+exports.createMogBattle = async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ error: 'Post not found.' });
@@ -407,10 +465,9 @@ router.post('/posts/:id/mog', requireAuth, upload.single('challengerImage'), asy
     console.error('Mog creation error:', err);
     return res.status(500).json({ error: 'Failed to launch Mog Battle.' });
   }
-});
+};
 
-// Vote in a Mog Battle
-router.post('/mog/:id/vote', requireAuth, async (req, res) => {
+exports.voteMogBattle = async (req, res) => {
   try {
     const side = req.body.side === 'challenger' ? 'challenger' : 'original';
     const mog = await MogBattle.findById(req.params.id);
@@ -474,10 +531,9 @@ router.post('/mog/:id/vote', requireAuth, async (req, res) => {
     console.error('Mog vote error:', err);
     return res.status(500).json({ error: 'Mog vote failed.' });
   }
-});
+};
 
-// Resolve Mog Battle ("Simulate 24h End")
-router.post('/mog/:id/resolve', requireAuth, async (req, res) => {
+exports.resolveMogBattle = async (req, res) => {
   try {
     const mog = await MogBattle.findById(req.params.id);
     if (!mog) return res.status(404).json({ error: 'Mog Battle not found.' });
@@ -558,127 +614,4 @@ router.post('/mog/:id/resolve', requireAuth, async (req, res) => {
     console.error('Mog resolve error:', err);
     return res.status(500).json({ error: 'Failed to resolve Mog Battle.' });
   }
-});
-
-// Follow / Unfollow a user
-router.post('/users/:id/follow', requireAuth, async (req, res) => {
-  try {
-    const targetId = req.params.id;
-    if (targetId === req.user._id.toString()) {
-      return res.status(400).json({ error: 'You cannot follow yourself.' });
-    }
-
-    const [currentUser, targetUser] = await Promise.all([
-      User.findById(req.user._id),
-      User.findById(targetId),
-    ]);
-
-    if (!targetUser || !currentUser) {
-      return res.status(404).json({ error: 'User not found.' });
-    }
-
-    const alreadyFollowing = currentUser.following.some((id) => id.toString() === targetId);
-    let isFollowing = false;
-
-    if (alreadyFollowing) {
-      currentUser.following = currentUser.following.filter((id) => id.toString() !== targetId);
-      targetUser.followers = targetUser.followers.filter((id) => id.toString() !== currentUser._id.toString());
-      isFollowing = false;
-    } else {
-      currentUser.following.push(targetUser._id);
-      targetUser.followers.push(currentUser._id);
-      isFollowing = true;
-    }
-
-    await Promise.all([currentUser.save(), targetUser.save()]);
-
-    return res.json({
-      success: true,
-      isFollowing,
-      targetUserId: targetUser._id.toString(),
-      followersCount: targetUser.followers.length,
-      followingCount: currentUser.following.length,
-    });
-  } catch (err) {
-    console.error('Follow toggle error:', err);
-    return res.status(500).json({ error: 'Failed to update follow status.' });
-  }
-});
-
-// Send a Direct Message
-router.post('/messages/:userId', requireAuth, async (req, res) => {
-  try {
-    const recipientId = req.params.userId;
-    const content = (req.body.content || '').trim();
-    if (!content) {
-      return res.status(400).json({ error: 'Message cannot be empty.' });
-    }
-
-    const recipient = await User.findById(recipientId).select('username displayName');
-    if (!recipient) {
-      return res.status(404).json({ error: 'Recipient not found.' });
-    }
-
-    const msg = await Message.create({
-      sender: req.user._id,
-      recipient: recipient._id,
-      content,
-    });
-
-    const io = req.app.get('io');
-    const payload = {
-      _id: msg._id.toString(),
-      senderId: req.user._id.toString(),
-      recipientId: recipient._id.toString(),
-      senderName: req.user.displayName || req.user.username,
-      content: msg.content,
-      createdAt: msg.createdAt,
-    };
-    if (io) {
-      io.emit('dm:new', payload);
-    }
-
-    return res.status(201).json({ success: true, message: payload });
-  } catch (err) {
-    console.error('Send DM error:', err);
-    return res.status(500).json({ error: 'Failed to send message.' });
-  }
-});
-
-// Update own profile picture (avatar), displayName, and caption (bio)
-router.post('/profile', requireAuth, upload.single('avatar'), async (req, res) => {
-  try {
-    const user = await User.findById(req.user._id);
-    if (!user) return res.status(404).json({ error: 'User not found.' });
-
-    if (typeof req.body.displayName === 'string' && req.body.displayName.trim()) {
-      user.displayName = req.body.displayName.trim().slice(0, 40);
-    }
-    if (typeof req.body.bio === 'string') {
-      user.bio = req.body.bio.trim().slice(0, 160);
-    }
-    if (req.file) {
-      user.avatar = getUploadedFileUrl(req.file);
-    }
-
-    await user.save();
-
-    if (req.headers.accept && req.headers.accept.includes('application/json')) {
-      return res.json({
-        success: true,
-        user: {
-          username: user.username,
-          displayName: user.displayName,
-          bio: user.bio,
-          avatar: user.avatar,
-        },
-      });
-    }
-    return res.redirect(`/profile/${user.username}`);
-  } catch (err) {
-    console.error('Profile update error:', err);
-    return res.status(500).json({ error: 'Failed to update profile.' });
-  }
-});
-
-module.exports = router;
+};
