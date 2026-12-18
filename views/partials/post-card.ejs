@@ -45,7 +45,9 @@
         <div class="flex items-center gap-2 text-[11px] text-zinc-500 mt-0.5">
           <span class="uppercase tracking-wider font-semibold text-zinc-400">#<%= post.category %></span>
           <span>•</span>
-          <span><%= new Date(post.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) %></span>
+          <a href="/posts/<%= post._id %>" class="hover:text-lime transition" title="Open post permalink">
+            <%= new Date(post.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) %>
+          </a>
         </div>
       </div>
     </div>

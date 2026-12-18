@@ -1,0 +1,49 @@
+<%- include('partials/header') %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6">
+  <%- include('partials/sidebar-left') %>
+
+  <main class="flex-1 min-w-0 py-6 space-y-5">
+    <section class="aura-glass rounded-3xl p-6 sm:p-8 space-y-4 feed-card-enter">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-lime/15 text-lime text-xs font-display font-bold">
+        <span>✨</span> About Postgram (AURA)
+      </div>
+      <h1 class="font-display font-bold text-2xl sm:text-3xl text-white">No Likes. Only Aura.</h1>
+      <p class="text-sm text-zinc-300 leading-relaxed">
+        Postgram (AURA) is a Gen-Z social media platform built around real-time reputation, culture-native reactions, and head-to-head Mog Battles. Instead of generic likes and retweets, every interaction shapes your live Aura score and tier.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+        <div class="aura-input rounded-2xl p-4 space-y-1">
+          <div class="font-display font-bold text-sm text-white">🤌 Clock It</div>
+          <p class="text-xs text-zinc-400">Quick-tap for +2 Aura, or press &amp; hold for 0.65s to unleash a Deep Clock (+5 Aura).</p>
+        </div>
+        <div class="aura-input rounded-2xl p-4 space-y-1">
+          <div class="font-display font-bold text-sm text-white">🗿 Mog Battles</div>
+          <p class="text-xs text-zinc-400">Challenge open fit checks or setups in a 24-hour face-off. Winners steal 10% of the post’s Aura.</p>
+        </div>
+        <div class="aura-input rounded-2xl p-4 space-y-1">
+          <div class="font-display font-bold text-sm text-white">👨‍🍳 Cook Tug-of-War</div>
+          <p class="text-xs text-zinc-400">Vote "Let ’Em Cook" (+5 Aura) or "Bro is Cooked" (-5 Aura) on live takes.</p>
+        </div>
+        <div class="aura-input rounded-2xl p-4 space-y-1">
+          <div class="font-display font-bold text-sm text-white">🎤 Bars &amp; Slaps 🎧</div>
+          <p class="text-xs text-zinc-400">Unlock Certified Bars at 25+ and Certified Slaps stickers at 30+.</p>
+        </div>
+      </div>
+
+      <div class="pt-2 flex flex-wrap gap-3">
+        <a href="/" class="btn-shimmer px-5 py-2.5 rounded-full bg-slate-900 dark:bg-teal-500 text-white font-display font-bold text-xs">
+          Explore Feed
+        </a>
+        <a href="/contact" class="px-5 py-2.5 rounded-full aura-pill-btn font-display font-bold text-xs">
+          Contact Us
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <%- include('partials/sidebar-right') %>
+</div>
+
+<%- include('partials/footer') %>

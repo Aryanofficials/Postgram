@@ -9,6 +9,7 @@ const { Server } = require('socket.io');
 const connectDB = require('./config/db');
 const seedDatabaseIfEmpty = require('./utils/seed');
 const { attachUser } = require('./middleware/auth');
+const pageController = require('./controllers/pageController');
 
 const routes = require('./routes');
 
@@ -19,6 +20,9 @@ const io = new Server(server);
 app.set('io', io);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
+
+// Dynamic XML sitemap (includes all public profiles, posts, about, contact)
+app.get('/sitemap.xml', pageController.getSitemap);
 
 app.use(express.static(path.join(__dirname, 'public')));
 app.use(express.json());

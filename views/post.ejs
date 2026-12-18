@@ -1,0 +1,21 @@
+<%- include('partials/header') %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-6">
+  <%- include('partials/sidebar-left') %>
+
+  <main class="flex-1 min-w-0 py-6 space-y-4">
+    <div class="flex items-center justify-between px-1">
+      <a href="/" class="inline-flex items-center gap-1.5 text-xs font-display font-bold text-zinc-400 hover:text-lime transition">
+        <i data-lucide="arrow-left" class="w-4 h-4"></i>
+        <span>Back to Feed</span>
+      </a>
+      <span class="text-[11px] text-zinc-400 font-semibold">Public Post</span>
+    </div>
+
+    <%- include('partials/post-card', { post, cardIndex: 0 }) %>
+  </main>
+
+  <%- include('partials/sidebar-right') %>
+</div>
+
+<%- include('partials/footer') %>

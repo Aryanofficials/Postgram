@@ -276,3 +276,141 @@ exports.getMessages = async (req, res) => {
     res.status(500).send('Failed to load messages.');
   }
 };
+
+exports.getPost = async (req, res) => {
+  try {
+    const rawPost = await Post.findById(req.params.id)
+      .populate('author', 'username displayName avatar auraPoints auraTier badges dirtyDeletesCount')
+      .populate({
+        path: 'mogBattle',
+        populate: [
+          { path: 'originalUser', select: 'username displayName auraPoints auraTier badges' },
+          { path: 'challengerUser', select: 'username displayName auraPoints auraTier badges' },
+          { path: 'winnerUser', select: 'username displayName' },
+        ],
+      })
+      .lean();
+
+    if (!rawPost) {
+      return res.status(404).render('error', {
+        title: 'Post Not Found — Postgram',
+        message: 'This post does not exist or was deleted.',
+      });
+    }
+
+    const commentsMap = await fetchCommentsMap([rawPost._id]);
+    const post = enrichPostForView(rawPost, req.user || null, commentsMap);
+    const leaderboard = await getLeaderboard(5);
+
+    res.render('post', {
+      title: `${post.author ? post.author.displayName || post.author.username : 'Post'} on Postgram`,
+      post,
+      leaderboard,
+      activeNav: 'feed',
+    });
+  } catch (err) {
+    console.error('Single post error:', err);
+    return res.status(404).render('error', {
+      title: 'Post Not Found — Postgram',
+      message: 'Could not load this post.',
+    });
+  }
+};
+
+exports.getAbout = async (_req, res) => {
+  try {
+    const leaderboard = await getLeaderboard(5);
+    res.render('about', {
+      title: 'About — Postgram (AURA)',
+      leaderboard,
+      activeNav: 'about',
+    });
+  } catch (err) {
+    console.error('About page error:', err);
+    res.status(500).send('Failed to load About page.');
+  }
+};
+
+exports.getContact = async (_req, res) => {
+  try {
+    const leaderboard = await getLeaderboard(5);
+    res.render('contact', {
+      title: 'Contact — Postgram (AURA)',
+      leaderboard,
+      activeNav: 'contact',
+      sent: false,
+    });
+  } catch (err) {
+    console.error('Contact page error:', err);
+    res.status(500).send('Failed to load Contact page.');
+  }
+};
+
+exports.postContact = async (req, res) => {
+  try {
+    const leaderboard = await getLeaderboard(5);
+    res.render('contact', {
+      title: 'Contact — Postgram (AURA)',
+      leaderboard,
+      activeNav: 'contact',
+      sent: true,
+    });
+  } catch (err) {
+    console.error('Contact submit error:', err);
+    res.status(500).send('Failed to submit message.');
+  }
+};
+
+function escapeXml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+exports.getSitemap = async (req, res) => {
+  try {
+    const baseUrl = (process.env.SITE_URL || `${req.protocol}://${req.get('host') || 'postgram-bn7q.onrender.com'}`).replace(/\/$/, '');
+    const [users, posts] = await Promise.all([
+      User.find({ username: { $exists: true, $ne: null } }).select('username updatedAt').lean(),
+      Post.find({}).select('_id updatedAt').sort({ createdAt: -1 }).lean(),
+    ]);
+
+    const staticUrls = [
+      { loc: `${baseUrl}/`, changefreq: 'always', priority: '1.0' },
+      { loc: `${baseUrl}/leaderboard`, changefreq: 'hourly', priority: '0.8' },
+      { loc: `${baseUrl}/about`, changefreq: 'monthly', priority: '0.6' },
+      { loc: `${baseUrl}/contact`, changefreq: 'monthly', priority: '0.6' },
+    ];
+
+    const userUrls = users.map((u) => ({
+      loc: `${baseUrl}/profile/${encodeURIComponent(u.username)}`,
+      lastmod: u.updatedAt ? new Date(u.updatedAt).toISOString() : undefined,
+      changefreq: 'daily',
+      priority: '0.7',
+    }));
+
+    const postUrls = posts.map((p) => ({
+      loc: `${baseUrl}/posts/${p._id.toString()}`,
+      lastmod: p.updatedAt ? new Date(p.updatedAt).toISOString() : undefined,
+      changefreq: 'daily',
+      priority: '0.7',
+    }));
+
+    const allUrls = [...staticUrls, ...userUrls, ...postUrls];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${allUrls
+      .map((u) => {
+        const lastmodTag = u.lastmod ? `\n    <lastmod>${u.lastmod}</lastmod>` : '';
+        return `  <url>\n    <loc>${escapeXml(u.loc)}</loc>${lastmodTag}\n    <changefreq>${u.changefreq}</changefreq>\n    <priority>${u.priority}</priority>\n  </url>`;
+      })
+      .join('\n')}\n</urlset>`;
+
+    res.header('Content-Type', 'application/xml');
+    return res.send(xml);
+  } catch (err) {
+    console.error('Sitemap error:', err);
+    return res.status(500).send('Failed to generate sitemap.');
+  }
+};
