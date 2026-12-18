@@ -2,7 +2,7 @@
   const socket = typeof io !== 'undefined' ? io() : null;
   const DEEP_CLOCK_DURATION_MS = 650;
 
-  function triggerHaptic(pattern = 15) {
+  function triggerHaptic(pattern = 45) {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
       try {
         navigator.vibrate(pattern);
@@ -10,12 +10,12 @@
     }
   }
 
-  // Subtle haptic tap feedback on any icon, button, or nav link tap
+  // Strong, feelable haptic tap feedback on any icon, button, or nav link tap
   document.addEventListener(
     'pointerdown',
     (e) => {
-      if (e.target.closest('button, a, [role="button"], label')) {
-        triggerHaptic(12);
+      if (e.target.closest('button, a, [role="button"], label, svg, i')) {
+        triggerHaptic(45);
       }
     },
     { passive: true }
@@ -173,7 +173,7 @@
 
       async function sendClock(mode) {
         if (mode === 'deep') {
-          triggerHaptic([25, 30, 45]);
+          triggerHaptic([70, 35, 95]);
           btn.classList.add('deep-burst');
           spawnBurst(btn, ['🤌', '⚡', '💜', '✨']);
           setTimeout(() => btn.classList.remove('deep-burst'), 520);
@@ -1035,7 +1035,7 @@
       if (!myId || payload.senderId === myId) return;
       if (payload.recipientId !== myId) return;
 
-      triggerHaptic([40, 40, 60]);
+      triggerHaptic([90, 45, 110, 45, 90]);
 
       const activePeerId = dmThread ? dmThread.getAttribute('data-dm-peer') : null;
       if (activePeerId && activePeerId === payload.senderId) {
